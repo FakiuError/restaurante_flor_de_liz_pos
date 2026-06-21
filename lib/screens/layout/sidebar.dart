@@ -387,17 +387,14 @@ class _TwoToneSvgIcon extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           Positioned.fill(
-            child: picture(active ? Colors.white : Sidebar._iconMuted),
+            child: picture(Sidebar._iconMuted),
           ),
           Positioned.fill(
             child: AnimatedOpacity(
               opacity: active ? 1 : 0,
               duration: const Duration(milliseconds: 180),
               curve: Curves.easeOut,
-              child: ClipRect(
-                clipper: const _IconAccentClipper(0.46),
-                child: picture(Sidebar._brandRed),
-              ),
+              child: picture(Sidebar._brandRed),
             ),
           ),
         ],
