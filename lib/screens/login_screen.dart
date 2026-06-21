@@ -6,8 +6,8 @@ import 'package:restaurante_flor_de_liz_pos/services/login_service.dart';
 import 'package:restaurante_flor_de_liz_pos/widgets/custom_window_bar.dart';
 import 'layout/main_layout.dart';
 
-const kPrimaryColor = Color(0xFFc0733d);
-const kOverlayDark = Color(0xFF1F140D);
+const kPrimaryColor = Color(0xFFE4002B);
+const kOverlayDark = Color(0xFF12080B);
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -144,8 +144,8 @@ class _LoginScreenState extends State<LoginScreen>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Image.asset(
-                          'assets/img/quantum_logo_blanco.png',
-                          height: 250,
+                          'assets/img/logo.png',
+                          height: 150,
                         ),
 
                         const SizedBox(height: 24),

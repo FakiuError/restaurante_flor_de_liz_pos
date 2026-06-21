@@ -20,7 +20,7 @@ class CustomWindowBar extends StatelessWidget {
             filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.25),
+                color: const Color(0xFF111113).withOpacity(0.68),
                 border: Border(
                   bottom: BorderSide(
                     color: Colors.white.withOpacity(0.08),
@@ -33,7 +33,8 @@ class CustomWindowBar extends StatelessWidget {
                   /// 🧠 LOGO IZQUIERDA
                   Image.asset(
                     'assets/img/logo_quantum_blanco.png',
-                    height: 20,
+                    height: 24,
+                    width: 24,
                   ),
 
                   const SizedBox(width: 12),

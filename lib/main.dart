@@ -31,7 +31,7 @@ class MyApp extends StatelessWidget {
       child: MaterialApp(
         scrollBehavior: AppScrollBehavior(),
         debugShowCheckedModeBanner: false,
-        title: 'Panaderia Nicol',
+        title: 'Restaurante Flor de Liz',
         routes: {
           "login": (_) => SplashScreen(),
         },

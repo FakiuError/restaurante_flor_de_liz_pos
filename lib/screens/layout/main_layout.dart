@@ -14,7 +14,7 @@ import 'sidebar.dart';
 
 class MainLayout extends StatefulWidget {
   final String rol;
-  final String nombreUsuario; // ← recomendado
+  final String nombreUsuario;
 
   const MainLayout({
     super.key,
@@ -30,36 +30,33 @@ class _MainLayoutState extends State<MainLayout> {
   bool _sidebarCollapsed = false;
   String _currentSection = '';
 
+  static const Color _pageBg = Color(0xFFF7F4F3);
+
   @override
   void initState() {
     super.initState();
-
-    /// 🔑 ROL → SECCIÓN INICIAL
-    _currentSection =
-    widget.rol == 'Administrador' ? 'dashboard' : 'venta_rapida';
+    _currentSection = widget.rol == 'Administrador' ? 'dashboard' : 'venta_rapida';
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F8FC),
+      backgroundColor: _pageBg,
       body: Column(
         children: [
-          /// 🔝 TOP BAR (YA NO FLOTA)
           CustomTopBar(
-            section: _currentSection,
+            sectionTitle: _mapSectionTitle(_currentSection),
+            userName: widget.nombreUsuario,
             onMenuTap: () {
               setState(() => _sidebarCollapsed = !_sidebarCollapsed);
-            }, sectionTitle: '', userName: '',
+            },
           ),
-
-          /// CONTENIDO PRINCIPAL
           Expanded(
             child: Row(
               children: [
-                /// SIDEBAR
                 Sidebar(
                   collapsed: _sidebarCollapsed,
+                  selectedKey: _currentSection,
                   onToggle: () {
                     setState(() => _sidebarCollapsed = !_sidebarCollapsed);
                   },
@@ -67,10 +64,11 @@ class _MainLayoutState extends State<MainLayout> {
                     setState(() => _currentSection = section);
                   },
                 ),
-
-                /// CONTENIDO CENTRAL
                 Expanded(
-                  child: _buildContent(),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    child: _buildContent(),
+                  ),
                 ),
               ],
             ),
@@ -80,13 +78,28 @@ class _MainLayoutState extends State<MainLayout> {
     );
   }
 
-  /// 🧠 MAPEA CLAVES → TÍTULOS HUMANOS
   String _mapSectionTitle(String section) {
     switch (section) {
       case 'dashboard':
         return 'Dashboard';
+      case 'salon':
+        return 'Salón';
       case 'venta_rapida':
         return 'Venta rápida';
+      case 'productos':
+        return 'Productos';
+      case 'categorias':
+        return 'Categorías';
+      case 'proveedores':
+        return 'Proveedores';
+      case 'clientes':
+        return 'Clientes';
+      case 'usuarios':
+        return 'Usuarios';
+      case 'mesas':
+        return 'Mesas';
+      case 'cajas':
+        return 'Cajas';
       default:
         return 'Sección';
     }
@@ -95,27 +108,69 @@ class _MainLayoutState extends State<MainLayout> {
   Widget _buildContent() {
     switch (_currentSection) {
       case 'dashboard':
-        return const Center(child: Text('Dashboard'));
+        return _placeholder('Dashboard');
       case 'salon':
-        //return const SalonScreen(idUsuario: 1,);
+        //return const SalonScreen(idUsuario: 1);
+        return _placeholder('Salón');
       case 'venta_rapida':
-        //return const VentasScreen(idUsuario: 1,);
+        //return const VentasScreen(idUsuario: 1);
+        return _placeholder('Venta rápida');
       case 'productos':
         //return const ProductosScreen();
+        return _placeholder('Productos');
       case 'categorias':
         //return const CategoriasScreen();
+        return _placeholder('Categorías');
       case 'proveedores':
         //return const ProveedoresScreen();
+        return _placeholder('Proveedores');
       case 'usuarios':
         //return const UsuariosScreen();
+        return _placeholder('Usuarios');
       case 'clientes':
         //return const ClientesScreen();
+        return _placeholder('Clientes');
       case 'mesas':
         //return const MesasScreen();
+        return _placeholder('Mesas');
       case 'cajas':
         //return const CajasScreen();
+        return _placeholder('Cajas');
       default:
-        return const Center(child: Text('Sección'));
+        return _placeholder('Sección');
     }
+  }
+
+  Widget _placeholder(String title) {
+    return Container(
+      key: ValueKey(title),
+      width: double.infinity,
+      height: double.infinity,
+      padding: const EdgeInsets.all(28),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFFEDE3E3)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x12000000),
+              blurRadius: 22,
+              offset: Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Center(
+          child: Text(
+            title,
+            style: const TextStyle(
+              color: Color(0xFF241015),
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

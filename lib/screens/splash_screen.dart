@@ -36,15 +36,15 @@ class _SplashScreenState extends State<SplashScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Image.asset(
-              'assets/img/quantum_logo.png',
-              width: 180,
-              height: 180,
+              'assets/img/logo_quantum_negro.png',
+              width: 150,
+              height: 150,
             ),
 
             const SizedBox(height: 30),
 
             const CircularProgressIndicator(
-              color: Colors.black,
+              color: Color(0xFFE4002B),
               strokeWidth: 3,
             ),
 
@@ -54,7 +54,7 @@ class _SplashScreenState extends State<SplashScreen> {
               "Cargando...",
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: Colors.black87,
+                color: Color(0xFF241015),
                 fontSize: 18,
               ),
             ),

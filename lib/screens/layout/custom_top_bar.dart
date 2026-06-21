@@ -11,10 +11,13 @@ class CustomTopBar extends StatelessWidget {
     super.key,
     required this.sectionTitle,
     required this.userName,
-    required this.onMenuTap, required String section,
+    required this.onMenuTap,
   });
 
   static const double height = 64;
+  static const Color _brandRed = Color(0xFFE4002B);
+  static const Color _dark = Color(0xFF111113);
+  static const Color _wine = Color(0xFF351116);
 
   @override
   Widget build(BuildContext context) {
@@ -28,83 +31,81 @@ class CustomTopBar extends StatelessWidget {
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.08),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              decoration: const BoxDecoration(
+                color: Colors.white,
                 border: Border(
-                  bottom: BorderSide(
-                    color: Colors.white.withOpacity(0.10),
-                  ),
+                  bottom: BorderSide(color: Color(0xFFEDE3E3)),
                 ),
               ),
               child: Row(
                 children: [
-                  /// ☰ MENU
                   IconButton(
                     onPressed: onMenuTap,
                     splashRadius: 20,
+                    tooltip: 'Menú',
                     icon: const Icon(
                       Icons.menu_rounded,
-                      color: Colors.black,
+                      color: _wine,
                     ),
                   ),
-
-                  const SizedBox(width: 12),
-
-                  /// LOGO
-                  Image.asset(
-                    'assets/img/logo_quantum_negro.png',
-                    height: 32,
+                  const SizedBox(width: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(9),
+                    child: Image.asset(
+                      'assets/img/logo_quantum_negro.png',
+                      height: 34,
+                      width: 34,
+                      fit: BoxFit.cover,
+                    ),
                   ),
-
                   const SizedBox(width: 12),
-
-                  /// NOMBRE EMPRESA
                   const Text(
                     'Quantum Experience',
                     style: TextStyle(
-                      color: Colors.black,
-                      fontWeight: FontWeight.w600,
+                      color: _dark,
+                      fontWeight: FontWeight.w800,
                       fontSize: 15,
-                      letterSpacing: 0.4,
+                      letterSpacing: 0.2,
                     ),
                   ),
-
-                  const SizedBox(width: 32),
-
-                  /// SECCIÓN ACTUAL
-                  Text(
-                    sectionTitle,
-                    style: const TextStyle(
-                      color: Colors.black,
-                      fontSize: 14,
+                  const SizedBox(width: 24),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFEEF2),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: const Color(0xFFFFD1DC)),
+                    ),
+                    child: Text(
+                      sectionTitle,
+                      style: const TextStyle(
+                        color: _brandRed,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-
                   const Spacer(),
-
-                  /// USUARIO
                   Row(
                     children: [
                       const Icon(
                         Icons.person_outline,
-                        color: Colors.black,
+                        color: Color(0xFF6F6063),
                         size: 18,
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        userName,
+                        userName.isEmpty ? 'Usuario' : userName,
                         style: const TextStyle(
-                          color: Colors.black,
+                          color: Color(0xFF6F6063),
                           fontSize: 13,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
                   ),
-
                   const SizedBox(width: 24),
-
-                  /// macOS BUTTONS
                   _MacButton(
                     color: const Color(0xFFFFBD2E),
                     onTap: () => windowManager.minimize(),
@@ -114,9 +115,7 @@ class CustomTopBar extends StatelessWidget {
                     color: const Color(0xFF28C840),
                     onTap: () async {
                       final isMax = await windowManager.isMaximized();
-                      isMax
-                          ? windowManager.unmaximize()
-                          : windowManager.maximize();
+                      isMax ? windowManager.unmaximize() : windowManager.maximize();
                     },
                   ),
                   const SizedBox(width: 10),
