@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'custom_top_bar.dart';
 import 'sidebar.dart';
 //import '../usuarios_screen.dart';
-//import '../clientes_screen.dart';
+import '../clientes_screen.dart';
 //import '../mesas_screen.dart';
 //import '../proveedores_screen.dart';
 //import '../categorias_screen.dart';
@@ -128,8 +128,7 @@ class _MainLayoutState extends State<MainLayout> {
         //return const UsuariosScreen();
         return _placeholder('Usuarios');
       case 'clientes':
-        //return const ClientesScreen();
-        return _placeholder('Clientes');
+        return const ClientesScreen();
       case 'mesas':
         //return const MesasScreen();
         return _placeholder('Mesas');

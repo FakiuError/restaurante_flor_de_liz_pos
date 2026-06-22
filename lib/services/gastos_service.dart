@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:restaurante_flor_de_liz_pos/core/caja_activa.dart';
 
 class GastosService {
-  final String _baseUrl = 'http://200.7.100.146/api-panaderia_nicol/pos';
+  final String _baseUrl = 'http://200.7.100.146/apí-restaurante_flor_de_liz/pos/gastos';
 
   Future<bool> crearGasto({
     required String descripcion,
