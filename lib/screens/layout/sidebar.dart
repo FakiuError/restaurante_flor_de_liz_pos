@@ -441,7 +441,7 @@ const List<_MenuItem> _mainItems = [
   _MenuItem(key: 'proveedores', label: 'Proveedores', svg: _proveedoresSvg),
   _MenuItem(key: 'clientes', label: 'Clientes', svg: _clientesSvg),
   _MenuItem(key: 'usuarios', label: 'Usuarios', svg: _usuariosSvg),
-  _MenuItem(key: 'mesas', label: 'Mesas', svg: _mesasSvg),
+  //_MenuItem(key: 'mesas', label: 'Mesas', svg: _mesasSvg),
   _MenuItem(key: 'cajas', label: 'Cajas', svg: _cajasSvg),
 ];
 

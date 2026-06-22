@@ -9,7 +9,7 @@ import 'sidebar.dart';
 //import '../proveedores_screen.dart';
 //import '../categorias_screen.dart';
 //import '../productos_screen.dart';
-//import '../cajas_screen.dart';
+import '../cajas_screen.dart';
 //import '../ventas_screen.dart';
 
 class MainLayout extends StatefulWidget {
@@ -134,8 +134,7 @@ class _MainLayoutState extends State<MainLayout> {
         //return const MesasScreen();
         return _placeholder('Mesas');
       case 'cajas':
-        //return const CajasScreen();
-        return _placeholder('Cajas');
+        return const CajasScreen();
       default:
         return _placeholder('Sección');
     }
