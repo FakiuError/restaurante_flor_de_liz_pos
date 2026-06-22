@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 //import 'package:panaderia_nicol_pos/screens/ventas_screen.dart';
 import 'custom_top_bar.dart';
 import 'sidebar.dart';
-//import '../usuarios_screen.dart';
+import '../usuarios_screen.dart';
 import '../clientes_screen.dart';
 //import '../mesas_screen.dart';
 //import '../proveedores_screen.dart';
@@ -125,8 +125,7 @@ class _MainLayoutState extends State<MainLayout> {
         //return const ProveedoresScreen();
         return _placeholder('Proveedores');
       case 'usuarios':
-        //return const UsuariosScreen();
-        return _placeholder('Usuarios');
+        return const UsuariosScreen();
       case 'clientes':
         return const ClientesScreen();
       case 'mesas':
