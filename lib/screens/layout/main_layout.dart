@@ -6,7 +6,7 @@ import 'sidebar.dart';
 import '../usuarios_screen.dart';
 import '../clientes_screen.dart';
 //import '../mesas_screen.dart';
-//import '../proveedores_screen.dart';
+import '../proveedores_screen.dart';
 //import '../categorias_screen.dart';
 //import '../productos_screen.dart';
 import '../cajas_screen.dart';
@@ -122,8 +122,7 @@ class _MainLayoutState extends State<MainLayout> {
         //return const CategoriasScreen();
         return _placeholder('Categorías');
       case 'proveedores':
-        //return const ProveedoresScreen();
-        return _placeholder('Proveedores');
+        return const ProveedoresScreen();
       case 'usuarios':
         return const UsuariosScreen();
       case 'clientes':
