@@ -8,7 +8,8 @@ import '../clientes_screen.dart';
 //import '../mesas_screen.dart';
 import '../proveedores_screen.dart';
 //import '../categorias_screen.dart';
-//import '../productos_screen.dart';
+import '../productos_screen.dart';
+import '../platillos_screen.dart';
 import '../cajas_screen.dart';
 //import '../ventas_screen.dart';
 
@@ -88,6 +89,8 @@ class _MainLayoutState extends State<MainLayout> {
         return 'Venta rápida';
       case 'productos':
         return 'Productos';
+      case 'platillos':
+        return 'Platillos';
       case 'categorias':
         return 'Categorías';
       case 'proveedores':
@@ -116,8 +119,20 @@ class _MainLayoutState extends State<MainLayout> {
         //return const VentasScreen(idUsuario: 1);
         return _placeholder('Venta rápida');
       case 'productos':
-        //return const ProductosScreen();
-        return _placeholder('Productos');
+        return ProductosScreen(
+          key: const ValueKey('productos'),
+          onOpenPlatillos: () {
+            setState(() {
+              _currentSection = 'platillos';
+            });
+          },
+        );
+      case 'platillos':
+        return const Material(
+          key: ValueKey('platillos'),
+          color: Colors.transparent,
+          child: PlatillosScreen(),
+        );
       case 'categorias':
         //return const CategoriasScreen();
         return _placeholder('Categorías');
