@@ -123,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen>
             children: [
               /// IMAGEN DE FONDO
               Image.asset(
-                'assets/img/pan_bg.jpg',
+                'assets/img/fondo.jpg',
                 fit: BoxFit.cover,
               ),
 

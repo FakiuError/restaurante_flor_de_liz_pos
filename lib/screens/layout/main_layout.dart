@@ -7,7 +7,7 @@ import '../usuarios_screen.dart';
 import '../clientes_screen.dart';
 //import '../mesas_screen.dart';
 import '../proveedores_screen.dart';
-//import '../categorias_screen.dart';
+import '../categorias_screen.dart';
 import '../productos_screen.dart';
 import '../platillos_screen.dart';
 import '../cajas_screen.dart';
@@ -126,6 +126,11 @@ class _MainLayoutState extends State<MainLayout> {
               _currentSection = 'platillos';
             });
           },
+          onOpenCategorias: () {
+            setState(() {
+              _currentSection = 'categorias';
+            });
+          },
         );
       case 'platillos':
         return const Material(
@@ -134,8 +139,11 @@ class _MainLayoutState extends State<MainLayout> {
           child: PlatillosScreen(),
         );
       case 'categorias':
-        //return const CategoriasScreen();
-        return _placeholder('Categorías');
+        return const Material(
+          key: ValueKey('categorias'),
+          color: Colors.transparent,
+          child: CategoriasScreen(),
+        );
       case 'proveedores':
         return const ProveedoresScreen();
       case 'usuarios':

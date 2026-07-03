@@ -10,10 +10,12 @@ import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
 
 class ProductosScreen extends StatefulWidget {
   final VoidCallback? onOpenPlatillos;
+  final VoidCallback? onOpenCategorias;
 
   const ProductosScreen({
     super.key,
     this.onOpenPlatillos,
+    this.onOpenCategorias,
   });
 
   @override
@@ -323,6 +325,18 @@ class _ProductosScreenState extends State<ProductosScreen> {
             _cargarProductos();
           },
         ),
+
+        ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFFFFDCE4),
+            foregroundColor: Colors.black,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          ),
+          icon: const Icon(Icons.category),
+          label: const Text('Categorias'),
+          onPressed: widget.onOpenCategorias,
+        ),
+        const SizedBox(width: 10),
 
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
