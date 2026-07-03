@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 //import 'package:panaderia_nicol_pos/screens/salon_screen.dart';
-//import 'package:panaderia_nicol_pos/screens/ventas_screen.dart';
 import 'custom_top_bar.dart';
 import 'sidebar.dart';
 import '../usuarios_screen.dart';
@@ -11,7 +10,7 @@ import '../categorias_screen.dart';
 import '../productos_screen.dart';
 import '../platillos_screen.dart';
 import '../cajas_screen.dart';
-//import '../ventas_screen.dart';
+import '../ventas_screen.dart';
 
 class MainLayout extends StatefulWidget {
   final String rol;
@@ -116,8 +115,7 @@ class _MainLayoutState extends State<MainLayout> {
         //return const SalonScreen(idUsuario: 1);
         return _placeholder('Salón');
       case 'venta_rapida':
-        //return const VentasScreen(idUsuario: 1);
-        return _placeholder('Venta rápida');
+        return const VentasScreen(idUsuario: 1);
       case 'productos':
         return ProductosScreen(
           key: const ValueKey('productos'),
