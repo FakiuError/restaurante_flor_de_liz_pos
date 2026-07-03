@@ -84,7 +84,7 @@ class _CrearCategoriaDialogState extends State<CrearCategoriaDialog> {
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFc0733d),
+            backgroundColor: const Color(0xFFdd0330),
             foregroundColor: Colors.white,
           ),
           onPressed: _guardando ? null : _guardar,

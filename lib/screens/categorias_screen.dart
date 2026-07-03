@@ -224,7 +224,7 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
         /// ➕ NUEVO
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFc0733d),
+            backgroundColor: const Color(0xFFdd0330),
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           ),
