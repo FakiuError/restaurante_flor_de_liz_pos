@@ -107,12 +107,14 @@ class PedidosService {
     return jsonDecode(response.body);
   }
 
-  /// AGREGAR PRODUCTO AL PEDIDO
+  /// AGREGAR PRESENTACIÓN O PLATILLO AL PEDIDO
   Future<Map<String, dynamic>?> agregarProducto({
     required int idPedido,
     int? idDetalle,
     int? idProducto,
+    int? idPresentacion,
     int? idPlatillo,
+    List<Map<String, dynamic>> opciones = const [],
     required double cantidad,
     String comentario = '',
   }) async {
@@ -126,7 +128,9 @@ class PedidosService {
           'idPedido': idPedido,
           'idDetalle': idDetalle,
           'idProducto': idProducto,
+          'idPresentacion': idPresentacion,
           'idPlatillo': idPlatillo,
+          'opciones': opciones,
           'cantidad': cantidad,
           'comentario': comentario,
         }),

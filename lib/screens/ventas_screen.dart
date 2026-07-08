@@ -90,18 +90,46 @@ class _VentasScreenState extends State<VentasScreen> {
     });
   }
 
-  void _agregarProducto(Map<String, dynamic> p) {
-    final i = carrito.indexWhere((e) => e['id'] == p['id']);
+  String _firmaItem(Map<String, dynamic> p) {
+    final tipo = p['tipo_item']?.toString() ?? 'presentacion';
+    final id = tipo == 'platillo'
+        ? (p['id_platillo'] ?? p['id'])
+        : (p['id_presentacion'] ?? p['id']);
+    final opciones = List<Map<String, dynamic>>.from(p['opciones'] ?? []);
+    final firmaOpciones = opciones
+        .map((o) => '${o['id_grupo']}-${o['id_opcion']}-${o['id_presentacion']}')
+        .join('|');
+    return '$tipo:$id:$firmaOpciones';
+  }
 
-    // 🔥 CONVERSIÓN SEGURA
-    final precio = CurrencyUtils.parse(p['precio']);
+  void _agregarProducto(Map<String, dynamic> p) {
+    final item = Map<String, dynamic>.from(p);
+    final tipo = item['tipo_item']?.toString() ?? 'presentacion';
+    final firma = _firmaItem(item);
+    final i = carrito.indexWhere((e) => e['firma'] == firma);
+
+    final precio = CurrencyUtils.parse(item['precio']);
 
     setState(() {
       if (i == -1) {
         carrito.add({
-          'id': p['id'],
-          'nombre': p['nombre'],
-          'precio': precio, // ✅ YA ES double
+          'firma': firma,
+          'tipo_item': tipo,
+          'id': tipo == 'platillo'
+              ? (item['id_platillo'] ?? item['id'])
+              : (item['id_presentacion'] ?? item['id']),
+          'id_producto': tipo == 'presentacion'
+              ? (item['id_producto'] ?? item['id_producto_base'])
+              : null,
+          'id_presentacion': tipo == 'presentacion'
+              ? (item['id_presentacion'] ?? item['id'])
+              : null,
+          'id_platillo': tipo == 'platillo'
+              ? (item['id_platillo'] ?? item['id'])
+              : null,
+          'opciones': List<Map<String, dynamic>>.from(item['opciones'] ?? []),
+          'nombre': item['nombre'],
+          'precio': precio,
           'cantidad': 1,
         });
       } else {
@@ -136,6 +164,9 @@ class _VentasScreenState extends State<VentasScreen> {
 
     setState(() {
       carrito.add({
+        'firma': 'legacy_producto:${producto['id']}:pan',
+        'tipo_item': 'legacy_producto',
+        'id_producto': producto['id'],
         'id': producto['id'],
         'nombre': producto['nombre'],
         'precio': precioUnitario,
@@ -212,7 +243,7 @@ class _VentasScreenState extends State<VentasScreen> {
                 final p = carrito[i];
 
                 return Dismissible(
-                  key: ValueKey(p['id']),
+                  key: ValueKey(p['firma'] ?? p['id']),
                   direction: DismissDirection.endToStart,
                   background: Container(
                     alignment: Alignment.centerRight,
@@ -236,9 +267,26 @@ class _VentasScreenState extends State<VentasScreen> {
                     children: [
                       /// NOMBRE
                       Expanded(
-                        child: Text(
-                          p['nombre'],
-                          style: const TextStyle(fontWeight: FontWeight.w500),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              p['nombre'],
+                              style: const TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                            if ((p['opciones'] is List) && (p['opciones'] as List).isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 3),
+                                child: Text(
+                                  (p['opciones'] as List)
+                                      .map((o) => "${o['nombre_grupo']}: ${o['nombre_opcion']}")
+                                      .join(" • "),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Colors.black54, fontSize: 12),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
 

@@ -14,10 +14,12 @@ import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
 class SalonScreen extends StatefulWidget {
 
   final int idUsuario;
+  final VoidCallback? onOpenMesas;
 
   const SalonScreen({
     super.key,
     required this.idUsuario,
+    this.onOpenMesas,
   });
 
   @override
@@ -1014,6 +1016,45 @@ class _SalonScreenState extends State<SalonScreen> {
       length: 2,
       child: Column(
         children: [
+          Container(
+            width: double.infinity,
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Salón y mesas',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF241015),
+                        ),
+                      ),
+                      SizedBox(height: 3),
+                      Text(
+                        'Gestiona pedidos en mesa y domicilios activos.',
+                        style: TextStyle(color: Colors.black54, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFFDCE4),
+                    foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  ),
+                  icon: const Icon(Icons.table_restaurant_rounded),
+                  label: const Text('Gestionar Mesas'),
+                  onPressed: widget.onOpenMesas,
+                ),
+              ],
+            ),
+          ),
           Container(
             color: Colors.white,
             child: const TabBar(

@@ -87,7 +87,9 @@ class _PedidoScreenState extends State<PedidoScreen> {
           return {
             "idDetalle": d["id"],
             "id_producto": d["id_producto"],
+            "id_presentacion": d["id_presentacion"],
             "id_platillo": d["id_platillo"],
+            "opciones": d["opciones"] ?? [],
             "nombre": d["nombre"] ?? "",
             "precio": _toDouble(d["precio"]),
             "cantidad": _toDouble(d["cantidad"]),
@@ -118,9 +120,22 @@ class _PedidoScreenState extends State<PedidoScreen> {
   }
 
   Future<void> agregarProducto(producto) async {
+    final map = Map<String, dynamic>.from(producto);
+    final tipo = map["tipo_item"]?.toString() ?? "presentacion";
+    final opciones = List<Map<String, dynamic>>.from(map["opciones"] ?? []);
+
     final res = await _pedidosService.agregarProducto(
       idPedido: widget.idPedido,
-      idProducto: _toInt(producto["id"]),
+      idProducto: tipo == "presentacion"
+          ? _toInt(map["id_producto"] ?? map["id_producto_base"])
+          : null,
+      idPresentacion: tipo == "presentacion"
+          ? _toInt(map["id_presentacion"] ?? map["id"])
+          : null,
+      idPlatillo: tipo == "platillo"
+          ? _toInt(map["id_platillo"] ?? map["id"])
+          : null,
+      opciones: opciones,
       cantidad: 1,
     );
 
@@ -180,11 +195,31 @@ class _PedidoScreenState extends State<PedidoScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: Text(
-                              item["nombre"],
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item["nombre"],
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                if ((item["opciones"] is List) && (item["opciones"] as List).isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 3),
+                                    child: Text(
+                                      (item["opciones"] as List)
+                                          .map((o) => "${o["nombre_grupo"]}: ${o["nombre_opcion"]}")
+                                          .join(" • "),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.black54,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
 
@@ -248,9 +283,13 @@ class _PedidoScreenState extends State<PedidoScreen> {
                                 idProducto: item["id_producto"] == null
                                     ? null
                                     : _toInt(item["id_producto"]),
+                                idPresentacion: item["id_presentacion"] == null
+                                    ? null
+                                    : _toInt(item["id_presentacion"]),
                                 idPlatillo: item["id_platillo"] == null
                                     ? null
                                     : _toInt(item["id_platillo"]),
+                                opciones: List<Map<String, dynamic>>.from(item["opciones"] ?? []),
                                 cantidad: -1,
                               );
 
@@ -285,9 +324,13 @@ class _PedidoScreenState extends State<PedidoScreen> {
                                 idProducto: item["id_producto"] == null
                                     ? null
                                     : _toInt(item["id_producto"]),
+                                idPresentacion: item["id_presentacion"] == null
+                                    ? null
+                                    : _toInt(item["id_presentacion"]),
                                 idPlatillo: item["id_platillo"] == null
                                     ? null
                                     : _toInt(item["id_platillo"]),
+                                opciones: List<Map<String, dynamic>>.from(item["opciones"] ?? []),
                                 cantidad: 1,
                               );
 
@@ -348,9 +391,13 @@ class _PedidoScreenState extends State<PedidoScreen> {
                                             idProducto: item["id_producto"] == null
                                                 ? null
                                                 : _toInt(item["id_producto"]),
+                                            idPresentacion: item["id_presentacion"] == null
+                                                ? null
+                                                : _toInt(item["id_presentacion"]),
                                             idPlatillo: item["id_platillo"] == null
                                                 ? null
                                                 : _toInt(item["id_platillo"]),
+                                            opciones: List<Map<String, dynamic>>.from(item["opciones"] ?? []),
                                             cantidad: 0,
                                             comentario: ctrl.text,
                                           );

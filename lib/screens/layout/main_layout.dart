@@ -112,7 +112,14 @@ class _MainLayoutState extends State<MainLayout> {
       case 'dashboard':
         return _placeholder('Dashboard');
       case 'salon':
-        return const SalonScreen(idUsuario: 1);
+        return SalonScreen(
+          idUsuario: 1,
+          onOpenMesas: () {
+            setState(() {
+              _currentSection = 'mesas';
+            });
+          },
+        );
       case 'venta_rapida':
         return const VentasScreen(idUsuario: 1);
       case 'productos':
