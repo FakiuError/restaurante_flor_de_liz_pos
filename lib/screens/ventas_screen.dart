@@ -9,6 +9,7 @@ import 'package:restaurante_flor_de_liz_pos/core/esc_pos_service.dart';
 import 'package:restaurante_flor_de_liz_pos/core/usuario_activo.dart';
 import 'package:restaurante_flor_de_liz_pos/widgets/productos_grid_widget.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
+import 'package:restaurante_flor_de_liz_pos/utils/image_url_utils.dart';
 
 class VentasScreen extends StatefulWidget {
   final int idUsuario;
@@ -34,8 +35,6 @@ class _VentasScreenState extends State<VentasScreen> {
   double descuento = 0;
 
   bool get hayCajaActiva => CajaActiva().caja != null;
-
-  static const String _baseImagenUrl = 'http://200.7.100.146';
 
   @override
   void initState() {
@@ -611,7 +610,7 @@ class _VentasScreenState extends State<VentasScreen> {
   }
 
   Widget _productoCard(Map<String, dynamic> p) {
-    final img = p['url_imagen'];
+    final imageUrl = ImageUrlUtils.resolve(p['url_imagen']);
     return InkWell(
       onTap: () => _agregarProducto(p),
       borderRadius: BorderRadius.circular(14),
@@ -624,9 +623,9 @@ class _VentasScreenState extends State<VentasScreen> {
         child: Column(
           children: [
             Expanded(
-              child: img != null && img.toString().isNotEmpty
+              child: imageUrl.isNotEmpty
                   ? Image.network(
-                _baseImagenUrl + img,
+                imageUrl,
                 fit: BoxFit.cover,
               )
                   : const Icon(Icons.image_not_supported, size: 40),

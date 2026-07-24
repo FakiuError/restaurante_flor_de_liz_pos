@@ -3,7 +3,7 @@ import 'custom_top_bar.dart';
 import 'sidebar.dart';
 import '../usuarios_screen.dart';
 import '../clientes_screen.dart';
-//import '../mesas_screen.dart';
+import '../mesas_screen.dart';
 import '../proveedores_screen.dart';
 import '../categorias_screen.dart';
 import '../productos_screen.dart';
@@ -155,8 +155,7 @@ class _MainLayoutState extends State<MainLayout> {
       case 'clientes':
         return const ClientesScreen();
       case 'mesas':
-        //return const MesasScreen();
-        return _placeholder('Mesas');
+        return const MesasScreen();
       case 'cajas':
         return const CajasScreen();
       default:

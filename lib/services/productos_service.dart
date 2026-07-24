@@ -81,7 +81,7 @@ class ProductosService {
     return List<Map<String, dynamic>>.from(data['data']);
   }
 
-  Future<bool> crearProducto({
+  Future<Map<String, dynamic>> crearProducto({
     required String nombreBase,
     required String codigo,
     required String nombre,
@@ -110,10 +110,26 @@ class ProductosService {
       request.files.add(await http.MultipartFile.fromPath('imagen', imagen.path));
     }
 
-    final response = await request.send();
-    final respStr = await response.stream.bytesToString();
-    final data = jsonDecode(respStr);
-    return data['success'] == true;
+    try {
+      final response = await request.send();
+      final respStr = await response.stream.bytesToString();
+      if (respStr.isEmpty) {
+        return {
+          'success': false,
+          'error': 'El servidor no devolvió una respuesta válida al crear el producto.',
+        };
+      }
+
+      final data = jsonDecode(respStr);
+      return data is Map<String, dynamic>
+          ? data
+          : Map<String, dynamic>.from(data);
+    } catch (e) {
+      return {
+        'success': false,
+        'error': 'Error creando producto y presentación: $e',
+      };
+    }
   }
 
   Future<bool> actualizarProducto({

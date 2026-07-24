@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
+import 'package:restaurante_flor_de_liz_pos/utils/image_url_utils.dart';
 
 class ProductosGridWidget extends StatefulWidget {
   final Function(Map<String, dynamic>) onProductoSeleccionado;
@@ -24,7 +25,6 @@ class ProductosGridWidget extends StatefulWidget {
 
 class _ProductosGridWidgetState extends State<ProductosGridWidget>
     with SingleTickerProviderStateMixin {
-  static const String baseUrl = 'http://200.7.100.146';
   static const String apiUrl =
       'http://200.7.100.146/api-restaurante_flor_de_liz/pos/productos/obtener_productos_pos.php';
 
@@ -104,11 +104,7 @@ class _ProductosGridWidgetState extends State<ProductosGridWidget>
   }
 
   String _imageUrl(Map<String, dynamic> p) {
-    final rawImage = p['url_imagen']?.toString().trim() ?? '';
-    if (rawImage.isEmpty) return '';
-    return rawImage.startsWith('http://') || rawImage.startsWith('https://')
-        ? rawImage
-        : '$baseUrl$rawImage';
+    return ImageUrlUtils.resolve(p['url_imagen']);
   }
 
   bool _esPlatillo(Map<String, dynamic> p) => p['tipo_item'] == 'platillo';
@@ -184,7 +180,6 @@ class _ProductosGridWidgetState extends State<ProductosGridWidget>
       barrierDismissible: false,
       builder: (_) => _ConfigurarPlatilloDialog(
         platillo: platillo,
-        baseUrl: baseUrl,
       ),
     );
 
@@ -433,11 +428,8 @@ class _ProductosGridWidgetState extends State<ProductosGridWidget>
 
 class _ConfigurarPlatilloDialog extends StatefulWidget {
   final Map<String, dynamic> platillo;
-  final String baseUrl;
-
   const _ConfigurarPlatilloDialog({
     required this.platillo,
-    required this.baseUrl,
   });
 
   @override
@@ -495,11 +487,7 @@ class _ConfigurarPlatilloDialogState extends State<_ConfigurarPlatilloDialog> {
   }
 
   String _imageUrl(Map<String, dynamic> p) {
-    final rawImage = p['url_imagen']?.toString().trim() ?? '';
-    if (rawImage.isEmpty) return '';
-    return rawImage.startsWith('http://') || rawImage.startsWith('https://')
-        ? rawImage
-        : '${widget.baseUrl}$rawImage';
+    return ImageUrlUtils.resolve(p['url_imagen']);
   }
 
   bool _isSelected(int idGrupo, Map<String, dynamic> opcion) {

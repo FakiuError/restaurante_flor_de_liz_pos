@@ -1,10 +1,11 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:restaurante_flor_de_liz_pos/services/productos_service.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
+import 'package:restaurante_flor_de_liz_pos/utils/image_selection_utils.dart';
+import 'package:restaurante_flor_de_liz_pos/utils/image_url_utils.dart';
+import 'package:restaurante_flor_de_liz_pos/widgets/presentation_image_picker_card.dart';
 
 class PresentacionesProductoDialog extends StatefulWidget {
   final Map<String, dynamic> producto;
@@ -227,6 +228,7 @@ class _PresentacionesProductoDialogState extends State<PresentacionesProductoDia
     final activa = p['estado'].toString() == '1';
     final visible = p['visible_pos'].toString() == '1';
     final esDefault = p['es_default'].toString() == '1';
+    final imageUrl = ImageUrlUtils.resolve(p['url_imagen']);
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -241,14 +243,26 @@ class _PresentacionesProductoDialogState extends State<PresentacionesProductoDia
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: (activa ? _brand : Colors.grey).withOpacity(0.10),
-              borderRadius: BorderRadius.circular(14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: SizedBox(
+              width: 58,
+              height: 58,
+              child: imageUrl.isEmpty
+                  ? Container(
+                      color: (activa ? _brand : Colors.grey).withOpacity(0.10),
+                      child: Icon(Icons.sell_outlined, color: activa ? _brand : Colors.grey),
+                    )
+                  : CachedNetworkImage(
+                      imageUrl: imageUrl,
+                      fit: BoxFit.cover,
+                      placeholder: (_, __) => Container(color: Colors.grey.shade200),
+                      errorWidget: (_, __, ___) => Container(
+                        color: _brand.withOpacity(0.08),
+                        child: const Icon(Icons.broken_image_outlined, color: _brand),
+                      ),
+                    ),
             ),
-            child: Icon(Icons.sell_outlined, color: activa ? _brand : Colors.grey),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -362,7 +376,7 @@ class _PresentacionFormDialogState extends State<_PresentacionFormDialog> {
   bool _activo = true;
   bool _esDefault = false;
   bool _guardando = false;
-  File? _imagen;
+  SelectedImage? _imagenSeleccionada;
   List<Map<String, dynamic>> _receta = [];
 
   bool get _editando => widget.presentacion != null;
@@ -410,9 +424,16 @@ class _PresentacionFormDialogState extends State<_PresentacionFormDialog> {
   }
 
   Future<void> _seleccionarImagen() async {
-    final picker = ImagePicker();
-    final img = await picker.pickImage(source: ImageSource.gallery);
-    if (img != null) setState(() => _imagen = File(img.path));
+    try {
+      final imagen = await ImageSelectionUtils.pickSingleImage();
+      if (imagen != null && mounted) {
+        setState(() => _imagenSeleccionada = imagen);
+      }
+    } on ImageSelectionException catch (e) {
+      _mensaje(e.message);
+    } catch (e) {
+      _mensaje('No fue posible seleccionar la imagen: $e');
+    }
   }
 
   Future<void> _guardar() async {
@@ -448,7 +469,7 @@ class _PresentacionFormDialogState extends State<_PresentacionFormDialog> {
       activo: _activo,
       esDefault: _esDefault,
       receta: receta,
-      imagen: _imagen,
+      imagen: _imagenSeleccionada?.file,
     );
 
     if (!mounted) return;
@@ -530,26 +551,16 @@ class _PresentacionFormDialogState extends State<_PresentacionFormDialog> {
                         ],
                       ),
                       _dropdownCategorias(),
-                      Row(
-                        children: [
-                          ElevatedButton.icon(
-                            onPressed: _seleccionarImagen,
-                            icon: const Icon(Icons.image_outlined, size: 18),
-                            label: const Text('Imagen de la presentación'),
-                            style: ElevatedButton.styleFrom(backgroundColor: _brand, foregroundColor: Colors.white),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              _imagen != null
-                                  ? 'Nueva imagen seleccionada'
-                                  : (_editando && (widget.presentacion?['url_imagen']?.toString().isNotEmpty ?? false)
-                                      ? 'Conserva la imagen actual si no seleccionas otra.'
-                                      : 'Opcional. Esta imagen pertenece a la presentación.'),
-                              style: const TextStyle(fontSize: 12.5, color: Colors.black54),
-                            ),
-                          ),
-                        ],
+                      PresentationImagePickerCard(
+                        selectedFile: _imagenSeleccionada?.file,
+                        selectedName: _imagenSeleccionada?.name,
+                        selectedSize: _imagenSeleccionada?.formattedSize,
+                        currentImageUrl: ImageUrlUtils.resolve(widget.presentacion?['url_imagen']),
+                        onPick: _guardando ? null : _seleccionarImagen,
+                        onClearSelection: _guardando
+                            ? null
+                            : () => setState(() => _imagenSeleccionada = null),
+                        brandColor: _brand,
                       ),
                       const SizedBox(height: 12),
                       Container(

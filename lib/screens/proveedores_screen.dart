@@ -8,6 +8,7 @@ import 'package:restaurante_flor_de_liz_pos/core/caja_activa.dart';
 import 'package:restaurante_flor_de_liz_pos/core/usuario_activo.dart';
 import 'package:restaurante_flor_de_liz_pos/screens/dialog/crear_proveedor_dialog.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
+import 'package:restaurante_flor_de_liz_pos/utils/image_url_utils.dart';
 
 class ProveedoresScreen extends StatefulWidget {
   const ProveedoresScreen({super.key});
@@ -444,7 +445,6 @@ class EntradaProveedorDialog extends StatefulWidget {
 }
 
 class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
-  static const String _baseImagenUrl = 'http://200.7.100.146';
 
   final TextEditingController _buscarCtrl = TextEditingController();
   final TextEditingController _totalEntradaCtrl = TextEditingController(
@@ -826,7 +826,7 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
     final seleccionado = _items.any(
           (item) => item.idProducto.toString() == producto['id'].toString(),
     );
-    final imageUrl = _urlImagen(producto['url_imagen']);
+    final imageUrl = ImageUrlUtils.resolve(producto['url_imagen']);
 
     return InkWell(
       borderRadius: BorderRadius.circular(16),
@@ -1268,13 +1268,6 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
         ),
       ),
     );
-  }
-
-  String _urlImagen(dynamic value) {
-    final raw = value?.toString().trim() ?? '';
-    if (raw.isEmpty) return '';
-    if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
-    return '$_baseImagenUrl$raw';
   }
 
   static String _formatCantidad(dynamic value) {

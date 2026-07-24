@@ -1,8 +1,8 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:restaurante_flor_de_liz_pos/services/productos_service.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
+import 'package:restaurante_flor_de_liz_pos/utils/image_selection_utils.dart';
+import 'package:restaurante_flor_de_liz_pos/widgets/presentation_image_picker_card.dart';
 
 class CrearProductoDialog extends StatefulWidget {
   final Map<String, dynamic>? producto;
@@ -32,7 +32,7 @@ class _CrearProductoDialogState extends State<CrearProductoDialog> {
 
   String? _proveedorId;
   String? _categoriaId;
-  File? _imagen;
+  SelectedImage? _imagenSeleccionada;
   bool _guardando = false;
 
   final _service = ProductosService();
@@ -62,9 +62,16 @@ class _CrearProductoDialogState extends State<CrearProductoDialog> {
   }
 
   Future<void> _seleccionarImagen() async {
-    final picker = ImagePicker();
-    final img = await picker.pickImage(source: ImageSource.gallery);
-    if (img != null) setState(() => _imagen = File(img.path));
+    try {
+      final imagen = await ImageSelectionUtils.pickSingleImage();
+      if (imagen != null && mounted) {
+        setState(() => _imagenSeleccionada = imagen);
+      }
+    } on ImageSelectionException catch (e) {
+      _mensaje(e.message);
+    } catch (e) {
+      _mensaje('No fue posible seleccionar la imagen: $e');
+    }
   }
 
   Future<void> _guardar() async {
@@ -82,32 +89,44 @@ class _CrearProductoDialogState extends State<CrearProductoDialog> {
 
     setState(() => _guardando = true);
 
-    final ok = _esEdicion
-        ? await _service.actualizarProducto(
-            id: widget.producto!['id'],
-            nombreBase: _nombreBaseCtrl.text.trim(),
-            stock: widget.producto?['stock']?.toString() ?? '0',
-            proveedorId: _proveedorId!,
-          )
-        : await _service.crearProducto(
-            nombreBase: _nombreBaseCtrl.text.trim(),
-            codigo: _codigoPresentacionCtrl.text.trim(),
-            nombre: _nombrePresentacionCtrl.text.trim(),
-            stock: '0',
-            precio: CurrencyUtils.toDatabaseString(_precioCtrl.text),
-            precioCompra: CurrencyUtils.toDatabaseString(_precioCompraCtrl.text),
-            proveedorId: _proveedorId!,
-            categoriaId: _categoriaId!,
-            imagen: _imagen,
-          );
+    if (_esEdicion) {
+      final ok = await _service.actualizarProducto(
+        id: widget.producto!['id'],
+        nombreBase: _nombreBaseCtrl.text.trim(),
+        stock: widget.producto?['stock']?.toString() ?? '0',
+        proveedorId: _proveedorId!,
+      );
+
+      if (!mounted) return;
+      setState(() => _guardando = false);
+
+      if (ok) {
+        Navigator.pop(context, true);
+      } else {
+        _mensaje('Error al guardar producto');
+      }
+      return;
+    }
+
+    final res = await _service.crearProducto(
+      nombreBase: _nombreBaseCtrl.text.trim(),
+      codigo: _codigoPresentacionCtrl.text.trim(),
+      nombre: _nombrePresentacionCtrl.text.trim(),
+      stock: '0',
+      precio: CurrencyUtils.toDatabaseString(_precioCtrl.text),
+      precioCompra: CurrencyUtils.toDatabaseString(_precioCompraCtrl.text),
+      proveedorId: _proveedorId!,
+      categoriaId: _categoriaId!,
+      imagen: _imagenSeleccionada?.file,
+    );
 
     if (!mounted) return;
     setState(() => _guardando = false);
 
-    if (ok) {
+    if (res['success'] == true) {
       Navigator.pop(context, true);
     } else {
-      _mensaje('Error al guardar producto');
+      _mensaje(res['error']?.toString() ?? 'Error al guardar producto');
     }
   }
 
@@ -186,22 +205,16 @@ class _CrearProductoDialogState extends State<CrearProductoDialog> {
                                 items: {for (var c in widget.categorias) '${c['id']}': c['nombre']},
                                 onChanged: (v) => setState(() => _categoriaId = v),
                               ),
-                              Row(
-                                children: [
-                                  ElevatedButton.icon(
-                                    onPressed: _seleccionarImagen,
-                                    icon: const Icon(Icons.image_outlined),
-                                    label: const Text('Imagen presentación'),
-                                    style: ElevatedButton.styleFrom(backgroundColor: _brand, foregroundColor: Colors.white),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      _imagen != null ? 'Imagen seleccionada' : 'Opcional. Se guarda en la presentación, no en el producto base.',
-                                      style: const TextStyle(fontSize: 12.5, color: Colors.black54),
-                                    ),
-                                  ),
-                                ],
+                              PresentationImagePickerCard(
+                                selectedFile: _imagenSeleccionada?.file,
+                                selectedName: _imagenSeleccionada?.name,
+                                selectedSize: _imagenSeleccionada?.formattedSize,
+                                currentImageUrl: '',
+                                onPick: _guardando ? null : _seleccionarImagen,
+                                onClearSelection: _guardando
+                                    ? null
+                                    : () => setState(() => _imagenSeleccionada = null),
+                                brandColor: _brand,
                               ),
                             ],
                           ),
