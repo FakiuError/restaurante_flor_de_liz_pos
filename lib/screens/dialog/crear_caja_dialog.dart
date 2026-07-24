@@ -40,6 +40,16 @@ class _CrearCajaDialogState extends State<CrearCajaDialog> {
   }
 
   @override
+  void dispose() {
+    _baseCtrl.dispose();
+    _bancolombiaCtrl.dispose();
+    _nequiCtrl.dispose();
+    _daviplataCtrl.dispose();
+    _obsCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Nueva caja'),
@@ -50,6 +60,7 @@ class _CrearCajaDialogState extends State<CrearCajaDialog> {
           children: [
             _input(_baseCtrl, 'Saldo base', money: true),
             _input(_nequiCtrl, 'Nequi inicial', money: true),
+            _input(_bancolombiaCtrl, 'Bancolombia inicial', money: true),
             _input(_daviplataCtrl, 'Daviplata inicial', money: true),
             _input(_obsCtrl, 'Observaciones'),
           ],

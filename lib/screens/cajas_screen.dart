@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:restaurante_flor_de_liz_pos/services/cajas_services.dart';
 import 'package:restaurante_flor_de_liz_pos/screens/dialog/crear_caja_dialog.dart';
+import 'package:restaurante_flor_de_liz_pos/screens/dialog/cerrar_caja_dialog.dart';
 import 'package:restaurante_flor_de_liz_pos/core/caja_activa.dart';
 import 'package:restaurante_flor_de_liz_pos/screens/dialog/nuevo_gasto_dialog.dart';
 import 'package:restaurante_flor_de_liz_pos/core/usuario_activo.dart';
@@ -88,64 +89,39 @@ class _CajasScreenState extends State<CajasScreen> {
     }
   }
 
-  Future<bool> _confirmarCerrarCaja() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        titlePadding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
-        contentPadding: const EdgeInsets.fromLTRB(24, 14, 24, 8),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFdd0330).withOpacity(0.12),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(
-                Icons.price_check_rounded,
-                color: Color(0xFFdd0330),
-              ),
-            ),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Text(
-                'Cerrar caja',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        ),
-        content: const Text(
-          '¿Deseas cerrar esta caja?\n\n'
-              'Se cerrará la caja activa y se generará el reporte diario en el equipo local.',
-          style: TextStyle(height: 1.35),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('No, cancelar'),
-          ),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFdd0330),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            onPressed: () => Navigator.pop(context, true),
-            icon: const Icon(Icons.check_rounded, size: 18),
-            label: const Text('Sí, cerrar'),
-          ),
-        ],
-      ),
-    );
+  Future<Map<String, dynamic>?> _solicitarArqueoCierre() async {
+    var caja = CajaActiva().caja;
+    if (caja == null) return null;
 
-    return ok == true;
+    try {
+      final response = await _service.obtenerCajasAbiertas();
+      final rows = response['data'] is List
+          ? (response['data'] as List)
+              .whereType<Map>()
+              .map((row) => Map<String, dynamic>.from(row))
+              .toList()
+          : <Map<String, dynamic>>[];
+
+      final idCaja = int.tryParse(caja['id']?.toString() ?? '');
+      final actualizada = rows.where((row) {
+        return int.tryParse(row['id']?.toString() ?? '') == idCaja;
+      }).toList();
+
+      if (actualizada.isNotEmpty) {
+        caja = actualizada.first;
+        CajaActiva().activarCaja(actualizada.first);
+      }
+    } catch (error) {
+      debugPrint('No se pudo refrescar la caja antes del arqueo: $error');
+    }
+
+    if (!mounted) return null;
+
+    return showDialog<Map<String, dynamic>>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => CerrarCajaDialog(caja: caja!),
+    );
   }
 
   Future<void> _cerrarCajaConReporte() async {
@@ -160,8 +136,8 @@ class _CajasScreenState extends State<CajasScreen> {
       return;
     }
 
-    final confirmado = await _confirmarCerrarCaja();
-    if (!confirmado) return;
+    final arqueo = await _solicitarArqueoCierre();
+    if (arqueo == null) return;
 
     if (!mounted) return;
 
@@ -176,6 +152,12 @@ class _CajasScreenState extends State<CajasScreen> {
       final res = await CajasService().cerrarCaja(
         idCaja: CajaActiva().idCaja!,
         idEmpleado: UsuarioActivo().id!,
+        saldoRealEfectivo: (arqueo['saldo_real_efectivo'] as num).toDouble(),
+        saldoRealNequi: (arqueo['saldo_real_nequi'] as num).toDouble(),
+        saldoRealBancolombia:
+            (arqueo['saldo_real_bancolombia'] as num).toDouble(),
+        observacionesCierre:
+            arqueo['observaciones_cierre']?.toString() ?? '',
       );
 
       if (!mounted) {
@@ -837,6 +819,7 @@ class _CajasScreenState extends State<CajasScreen> {
                 _info('Base', c['saldo_base'], esMoneda: true),
                 _info('Efectivo', c['efectivo'], esMoneda: true),
                 _info('Nequi', c['nequi'], esMoneda: true),
+                _info('Bancolombia', c['bancolombia'], esMoneda: true),
                 _info('Daviplata', c['daviplata'], esMoneda: true),
               ],
             ),

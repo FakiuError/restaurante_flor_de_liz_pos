@@ -82,7 +82,19 @@ class _LoginScreenState extends State<LoginScreen>
 
       final int idUsuario = result['id'];
       final String nombreUsuario = result['nombre'];
-      final String rol = result['rol'];
+      final String rol = result['rol']?.toString() ?? '';
+
+      final rolNormalizado = rol.trim().toLowerCase();
+      if (rolNormalizado != 'administrador' &&
+          rolNormalizado != 'cajero') {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('El rol $rol no tiene acceso autorizado al sistema.'),
+          ),
+        );
+        return;
+      }
 
       await prefs.setInt('idUsuario', idUsuario);
       await prefs.setString('nombreUsuario', nombreUsuario);

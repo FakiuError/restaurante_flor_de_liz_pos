@@ -6,11 +6,16 @@ class CajasService {
   final String _baseUrl =
       'http://200.7.100.146/api-restaurante_flor_de_liz/pos/cajas';
 
-  Future<Map<String, dynamic>> obtenerCajasAbiertas() async {
-    final res = await http.get(
-      Uri.parse('$_baseUrl/cajas_listar_abiertas.php'),
+  Future<Map<String, dynamic>> obtenerCajasAbiertas({
+    int? idEmpleado,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/cajas_listar_abiertas.php').replace(
+      queryParameters: idEmpleado != null
+          ? <String, String>{'id_empleado': idEmpleado.toString()}
+          : null,
     );
 
+    final res = await http.get(uri);
     return jsonDecode(res.body);
   }
 
@@ -87,6 +92,10 @@ class CajasService {
   Future<Map<String, dynamic>> cerrarCaja({
     required int idCaja,
     required int idEmpleado,
+    required double saldoRealEfectivo,
+    required double saldoRealNequi,
+    required double saldoRealBancolombia,
+    String observacionesCierre = '',
   }) async {
     final res = await http.post(
       Uri.parse('$_baseUrl/caja_cerrar.php'),
@@ -94,6 +103,10 @@ class CajasService {
       body: jsonEncode({
         'id_caja': idCaja,
         'id_empleado': idEmpleado,
+        'saldo_real_efectivo': saldoRealEfectivo,
+        'saldo_real_nequi': saldoRealNequi,
+        'saldo_real_bancolombia': saldoRealBancolombia,
+        'observaciones_cierre': observacionesCierre,
       }),
     );
 

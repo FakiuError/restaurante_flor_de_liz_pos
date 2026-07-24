@@ -161,14 +161,14 @@ class _ReporteCajaPdfBuilder {
           pw.SizedBox(height: 14),
           _seccionTitulo('Resumen por medio de pago'),
           _nota(
-            'Saldo esperado = saldo inicial + ventas - gastos de caja. No se muestra columna sistema/diferencia porque el sistema no captura arqueo físico manual por medio de pago al cerrar.',
+            'Saldo esperado = saldo inicial + ventas - gastos de caja. Saldo real = valor digitado durante el arqueo. Diferencia = saldo real - saldo esperado.',
           ),
           _tablaMetodos(metodos),
           pw.SizedBox(height: 16),
           _seccionTitulo('Ventas asignadas a esta caja'),
           _tablaVentas(ventas),
           pw.SizedBox(height: 16),
-          _seccionTitulo('Productos vendidos'),
+          _seccionTitulo('Productos y platillos vendidos'),
           _tablaProductosVendidos(productosVendidos),
           pw.SizedBox(height: 16),
           _seccionTitulo('Gastos que salieron de caja'),
@@ -183,7 +183,7 @@ class _ReporteCajaPdfBuilder {
           pw.SizedBox(height: 16),
           _seccionTitulo('Balance de inventario del turno'),
           _nota(
-            'Stock inicial = inventario guardado al abrir la caja. Stock esperado = inicial + entradas - vendido - bajas. Diferencia = stock final del sistema - stock esperado.',
+            'Stock inicial = inventario guardado al abrir la caja. Vendido corresponde al consumo real de productos base generado por presentaciones y platillos. Stock esperado = inicial + entradas - vendido - bajas. Diferencia = stock final del sistema - stock esperado.',
           ),
           _tablaInventario(inventario),
         ],
@@ -259,6 +259,13 @@ class _ReporteCajaPdfBuilder {
             _texto(caja['observaciones_apertura']).trim().isEmpty
                 ? 'Sin observación'
                 : caja['observaciones_apertura'],
+          ),
+          pw.SizedBox(height: 4),
+          _datoHeader(
+            'Observación cierre',
+            _texto(caja['observaciones_cierre']).trim().isEmpty
+                ? 'Sin observación'
+                : caja['observaciones_cierre'],
           ),
         ],
       ),
@@ -497,7 +504,7 @@ class _ReporteCajaPdfBuilder {
       ['Ticket promedio', _moneda(ticketPromedio)],
       ['Gastos / ventas', '${gastosSobreVentas.toStringAsFixed(1)}%'],
       ['Gasto total', _moneda(totalGastos)],
-      ['Producto más vendido', productoTop],
+      ['Ítem más vendido', productoTop],
     ];
 
     return pw.Wrap(
@@ -560,22 +567,26 @@ class _ReporteCajaPdfBuilder {
     if (rows.isEmpty) return _sinDatos();
 
     final data = <List<String>>[
-      ['Medio', 'Inicial', 'Ventas', 'Gastos caja', 'Saldo esperado'],
+      ['Medio', 'Inicial', 'Ventas', 'Gastos', 'Esperado', 'Real', 'Diferencia'],
       ...rows.map((r) => [
         _capitalizar(_texto(r['metodo'])),
         _moneda(r['saldo_inicial']),
         _moneda(r['ventas']),
         _moneda(r['gastos_caja']),
         _moneda(r['saldo_esperado']),
+        r['saldo_real'] == null ? '—' : _moneda(r['saldo_real']),
+        r['diferencia'] == null ? '—' : _moneda(r['diferencia']),
       ]),
     ];
 
-    return _tabla(data, columnWidths: {
-      0: const pw.FlexColumnWidth(1.35),
-      1: const pw.FlexColumnWidth(1.1),
-      2: const pw.FlexColumnWidth(1.1),
-      3: const pw.FlexColumnWidth(1.1),
-      4: const pw.FlexColumnWidth(1.2),
+    return _tabla(data, fontSize: 6.6, columnWidths: {
+      0: const pw.FlexColumnWidth(1.15),
+      1: const pw.FlexColumnWidth(0.95),
+      2: const pw.FlexColumnWidth(0.95),
+      3: const pw.FlexColumnWidth(0.9),
+      4: const pw.FlexColumnWidth(1.05),
+      5: const pw.FlexColumnWidth(1.05),
+      6: const pw.FlexColumnWidth(1.05),
     });
   }
 
@@ -609,23 +620,27 @@ class _ReporteCajaPdfBuilder {
   }
 
   pw.Widget _tablaProductosVendidos(List<Map<String, dynamic>> rows) {
-    if (rows.isEmpty) return _sinDatos('No hay productos vendidos para mostrar.');
+    if (rows.isEmpty) {
+      return _sinDatos('No hay productos ni platillos vendidos para mostrar.');
+    }
 
     final data = <List<String>>[
-      ['Código', 'Producto', 'Cantidad vendida', 'Total vendido'],
+      ['Código', 'Tipo', 'Producto o platillo', 'Cantidad', 'Total'],
       ...rows.map((r) => [
         _texto(r['codigo']),
-        _recortar(_texto(r['nombre']), 42),
+        _tipoItem(r['tipo_item']),
+        _recortar(_texto(r['nombre']), 38),
         _cantidad(r['cantidad_vendida']),
         _moneda(r['total_vendido']),
       ]),
     ];
 
-    return _tabla(data, columnWidths: {
-      0: const pw.FlexColumnWidth(0.9),
-      1: const pw.FlexColumnWidth(2.7),
-      2: const pw.FlexColumnWidth(1.1),
-      3: const pw.FlexColumnWidth(1.1),
+    return _tabla(data, fontSize: 7.2, columnWidths: {
+      0: const pw.FlexColumnWidth(0.8),
+      1: const pw.FlexColumnWidth(0.9),
+      2: const pw.FlexColumnWidth(2.35),
+      3: const pw.FlexColumnWidth(0.9),
+      4: const pw.FlexColumnWidth(1.05),
     });
   }
 
@@ -769,6 +784,19 @@ class _ReporteCajaPdfBuilder {
     if (value.isEmpty) return '';
     final lower = value.toLowerCase();
     return lower[0].toUpperCase() + lower.substring(1);
+  }
+
+  String _tipoItem(dynamic value) {
+    switch (_texto(value).toLowerCase()) {
+      case 'platillo':
+        return 'Platillo';
+      case 'presentacion':
+        return 'Presentación';
+      case 'producto_legacy':
+        return 'Producto';
+      default:
+        return 'Producto';
+    }
   }
 
   DateTime? _parseFecha(String value) {

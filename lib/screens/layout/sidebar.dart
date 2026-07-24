@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 class Sidebar extends StatelessWidget {
   final bool collapsed;
   final String selectedKey;
+  final String rol;
   final VoidCallback onToggle;
   final Function(String) onSelect;
 
@@ -11,9 +12,19 @@ class Sidebar extends StatelessWidget {
     super.key,
     required this.collapsed,
     required this.selectedKey,
+    required this.rol,
     required this.onToggle,
     required this.onSelect,
   });
+
+  bool get _isAdmin => rol.trim().toLowerCase() == 'administrador';
+  bool get _isCashier => rol.trim().toLowerCase() == 'cajero';
+
+  List<_MenuItem> get _visibleItems {
+    if (_isAdmin) return _mainItems;
+    if (_isCashier) return _cashierItems;
+    return const <_MenuItem>[];
+  }
 
   static const Color _sidebarDark = Color(0xFF111113);
   static const Color _sidebarSoft = Color(0xFF18181B);
@@ -51,7 +62,7 @@ class Sidebar extends StatelessWidget {
           Expanded(
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 10),
-              children: _mainItems
+              children: _visibleItems
                   .map(
                     (item) => _SidebarItem(
                       collapsed: collapsed,
@@ -437,13 +448,16 @@ const List<_MenuItem> _mainItems = [
   _MenuItem(key: 'salon', label: 'Salón', svg: _salonSvg),
   _MenuItem(key: 'venta_rapida', label: 'Venta rápida', svg: _ventaRapidaSvg),
   _MenuItem(key: 'productos', label: 'Productos', svg: _productosSvg),
-  //_MenuItem(key: 'platillos', label: 'Platillos', svg: _salonSvg),
-  //_MenuItem(key: 'categorias', label: 'Categorías', svg: _categoriasSvg),
   _MenuItem(key: 'proveedores', label: 'Proveedores', svg: _proveedoresSvg),
   _MenuItem(key: 'clientes', label: 'Clientes', svg: _clientesSvg),
   _MenuItem(key: 'usuarios', label: 'Usuarios', svg: _usuariosSvg),
-  //_MenuItem(key: 'mesas', label: 'Mesas', svg: _mesasSvg),
   _MenuItem(key: 'cajas', label: 'Cajas', svg: _cajasSvg),
+];
+
+const List<_MenuItem> _cashierItems = [
+  _MenuItem(key: 'salon', label: 'Salón', svg: _salonSvg),
+  _MenuItem(key: 'venta_rapida', label: 'Venta rápida', svg: _ventaRapidaSvg),
+  _MenuItem(key: 'cajas', label: 'Cerrar caja', svg: _cajasSvg),
 ];
 
 const List<_MenuItem> _bottomItems = [
