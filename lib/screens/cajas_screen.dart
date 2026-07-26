@@ -12,6 +12,86 @@ import 'package:restaurante_flor_de_liz_pos/services/ticket_venta_pdf_service.da
 import 'package:restaurante_flor_de_liz_pos/core/esc_pos_service.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
 
+List<Map<String, dynamic>> _opcionesDetalleVenta(dynamic value) {
+  if (value is! List) return <Map<String, dynamic>>[];
+  return value
+      .whereType<Map>()
+      .map((e) => Map<String, dynamic>.from(e))
+      .where((e) => (e['nombre_opcion'] ?? '').toString().trim().isNotEmpty)
+      .toList();
+}
+
+String _descripcionOpcionVenta(Map<String, dynamic> opcion) {
+  final grupo = (opcion['nombre_grupo'] ?? '').toString().trim();
+  final nombre = (opcion['nombre_opcion'] ?? '').toString().trim();
+
+  if (grupo.isEmpty || grupo.toLowerCase() == 'componente') {
+    return nombre;
+  }
+  return '$grupo: $nombre';
+}
+
+Widget _buildOpcionesDetalleVenta(dynamic rawOpciones) {
+  final opciones = _opcionesDetalleVenta(rawOpciones);
+  if (opciones.isEmpty) return const SizedBox.shrink();
+
+  return Padding(
+    padding: const EdgeInsets.only(top: 9),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Presentaciones del platillo',
+          style: TextStyle(
+            color: Color(0xFF7A666B),
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 6),
+        ...opciones.map(
+          (opcion) => Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+            decoration: BoxDecoration(
+              color: const Color(0xFFdd0330).withOpacity(0.055),
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(
+                color: const Color(0xFFdd0330).withOpacity(0.14),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 1),
+                  child: Icon(
+                    Icons.check_circle_outline_rounded,
+                    size: 15,
+                    color: Color(0xFFdd0330),
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    _descripcionOpcionVenta(opcion),
+                    style: const TextStyle(
+                      color: Color(0xFF4D3C40),
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class CajasScreen extends StatefulWidget {
   final String rol;
   final int idUsuario;
@@ -1301,9 +1381,11 @@ class _CajasFinalizadasDialogState extends State<_CajasFinalizadasDialog> {
         items: detalles
             .map(
               (d) => {
+            'id': d['id'],
             'nombre': d['nombre'],
             'cantidad': _num(d['cantidad']),
             'precio': _num(d['precio_unitario']),
+            'opciones': _opcionesDetalleVenta(d['opciones']),
           },
         )
             .toList(),
@@ -1919,6 +2001,7 @@ class _CajasFinalizadasDialogState extends State<_CajasFinalizadasDialog> {
                     border: Border.all(color: Colors.grey.shade200),
                   ),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       CircleAvatar(
                         radius: 18,
@@ -1948,6 +2031,7 @@ class _CajasFinalizadasDialogState extends State<_CajasFinalizadasDialog> {
                               'Unitario: ${widget.moneda(d['precio_unitario'])}',
                               style: const TextStyle(color: Colors.black54, fontSize: 12),
                             ),
+                            _buildOpcionesDetalleVenta(d['opciones']),
                           ],
                         ),
                       ),
@@ -2263,7 +2347,8 @@ class _VentasCajaDialogState extends State<_VentasCajaDialog> {
 
   double _totalVentasLocal = 0;
   bool _huboCambiosCaja = false;
-
+  bool _generandoTicketPdf = false;
+  bool _imprimiendoTicket = false;
 
   @override
   void initState() {
@@ -2578,6 +2663,161 @@ class _VentasCajaDialogState extends State<_VentasCajaDialog> {
         _cargandoDetalle = false;
       });
     }
+  }
+
+  Future<List<Map<String, dynamic>>> _asegurarDetalleVenta() async {
+    final venta = _ventaSeleccionada;
+    if (venta == null) return <Map<String, dynamic>>[];
+
+    if (_detalles.isNotEmpty && !_cargandoDetalle) {
+      return _detalles;
+    }
+
+    final idVenta = int.tryParse(venta['id'].toString()) ?? 0;
+    final res = await widget.service.obtenerDetalleVenta(idVenta);
+    if (!mounted) return <Map<String, dynamic>>[];
+
+    final detalles = res['success'] == true && res['data'] is List
+        ? (res['data'] as List)
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList()
+        : <Map<String, dynamic>>[];
+
+    setState(() {
+      _detalles = detalles;
+      _cargandoDetalle = false;
+    });
+
+    return detalles;
+  }
+
+  Future<void> _generarTicketPdf() async {
+    final venta = _ventaSeleccionada;
+    if (venta == null || _generandoTicketPdf) return;
+
+    setState(() => _generandoTicketPdf = true);
+
+    try {
+      final detalles = await _asegurarDetalleVenta();
+      if (detalles.isEmpty) {
+        _mostrarMensaje('La venta no tiene productos para generar el ticket');
+        return;
+      }
+
+      final ruta = await TicketVentaPdfService().generarTicketVentaPdf(
+        venta: venta,
+        detalles: detalles,
+      );
+
+      if (!mounted) return;
+      _mostrarMensaje('Ticket PDF generado correctamente', ok: true);
+      await OpenFilex.open(ruta);
+    } catch (e) {
+      if (!mounted) return;
+      _mostrarMensaje('No se pudo generar el ticket PDF: $e');
+    } finally {
+      if (mounted) setState(() => _generandoTicketPdf = false);
+    }
+  }
+
+  Future<void> _imprimirTicketFisico() async {
+    final venta = _ventaSeleccionada;
+    if (venta == null || _imprimiendoTicket) return;
+
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('Imprimir ticket físico'),
+        content: Text(
+          '¿Seguro que deseas imprimir el ticket físico de la venta #${venta['id']}?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFdd0330),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            icon: const Icon(Icons.print_rounded, size: 18),
+            label: const Text('Sí, imprimir'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmado != true) return;
+
+    setState(() => _imprimiendoTicket = true);
+
+    try {
+      final detalles = await _asegurarDetalleVenta();
+      if (detalles.isEmpty) {
+        _mostrarMensaje('La venta no tiene productos para imprimir');
+        return;
+      }
+
+      await EscPosService.imprimirTicket(
+        numeroFactura: int.tryParse(venta['id'].toString()) ?? 0,
+        cliente: _texto(venta['cliente']).isEmpty
+            ? 'Consumidor final'
+            : _texto(venta['cliente']),
+        identificacion: _texto(venta['identificacion']).isEmpty
+            ? '222222222222'
+            : _texto(venta['identificacion']),
+        usuario: _texto(venta['empleado']).isEmpty
+            ? 'Sin empleado'
+            : _texto(venta['empleado']),
+        fechaHora: _parseFecha(_texto(venta['fecha'])) ?? DateTime.now(),
+        subtotal: _num(venta['subtotal']),
+        descuento: _num(venta['descuento']),
+        propina: _num(venta['propina']),
+        total: _num(venta['total']),
+        cambio: 0,
+        items: detalles
+            .map(
+              (d) => {
+                'id': d['id'],
+                'nombre': d['nombre'],
+                'cantidad': _num(d['cantidad']),
+                'precio': _num(d['precio_unitario']),
+                'opciones': _opcionesDetalleVenta(d['opciones']),
+              },
+            )
+            .toList(),
+      );
+
+      if (!mounted) return;
+      _mostrarMensaje('Ticket enviado a la impresora', ok: true);
+    } catch (e) {
+      if (!mounted) return;
+      _mostrarMensaje('No se pudo imprimir el ticket: $e');
+    } finally {
+      if (mounted) setState(() => _imprimiendoTicket = false);
+    }
+  }
+
+  void _mostrarMensaje(String mensaje, {bool ok = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(mensaje),
+        backgroundColor: ok ? Colors.green : Colors.red,
+      ),
+    );
+  }
+
+  static String _texto(dynamic value) => value?.toString() ?? '';
+
+  static double _num(dynamic value) => CurrencyUtils.parse(value);
+
+  static DateTime? _parseFecha(String value) {
+    if (value.trim().isEmpty) return null;
+    return DateTime.tryParse(value.replaceFirst(' ', 'T'));
   }
 
   @override
@@ -2914,20 +3154,91 @@ class _VentasCajaDialogState extends State<_VentasCajaDialog> {
             ),
 
           const Divider(height: 1),
-          const SizedBox(height: 15),
+          const SizedBox(height: 12),
 
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFdd0330),
-              foregroundColor: Colors.white,
+          if (venta != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFFdd0330),
+                            side: const BorderSide(color: Color(0xFFdd0330)),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: _generandoTicketPdf
+                              ? null
+                              : _generarTicketPdf,
+                          icon: _generandoTicketPdf
+                              ? const SizedBox(
+                                  width: 17,
+                                  height: 17,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.picture_as_pdf_outlined),
+                          label: const Text('Ticket PDF'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFdd0330),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: _imprimiendoTicket
+                              ? null
+                              : _imprimirTicketFisico,
+                          icon: _imprimiendoTicket
+                              ? const SizedBox(
+                                  width: 17,
+                                  height: 17,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(Icons.print_rounded),
+                          label: const Text('Ticket físico'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF4D3C40),
+                        side: BorderSide(color: Colors.grey.shade300),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: _guardarCambiosVenta,
+                      icon: const Icon(Icons.save_outlined),
+                      label: const Text('Editar propina / guardar cambios'),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            onPressed: venta == null
-                ? null
-                : _guardarCambiosVenta,
-            icon: const Icon(Icons.save_outlined),
-            label: const Text('Editar propina / guardar cambios'),
-          ),
 
+          const SizedBox(height: 10),
           Expanded(
 
             child: _cargandoDetalle
@@ -2956,6 +3267,7 @@ class _VentasCajaDialogState extends State<_VentasCajaDialog> {
                     border: Border.all(color: Colors.grey.shade200),
                   ),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       CircleAvatar(
                         radius: 18,
@@ -2991,6 +3303,7 @@ class _VentasCajaDialogState extends State<_VentasCajaDialog> {
                                 fontSize: 12,
                               ),
                             ),
+                            _buildOpcionesDetalleVenta(d['opciones']),
                           ],
                         ),
                       ),

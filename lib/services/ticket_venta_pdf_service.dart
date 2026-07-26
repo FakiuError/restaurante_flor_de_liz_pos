@@ -252,6 +252,40 @@ class _TicketVentaPdfBuilder {
         ],
       );
     }
+
+    for (final opcion in _opciones(item['opciones'])) {
+      final descripcion = '- ${_descripcionOpcion(opcion)}';
+      final lineasOpcion = _splitText(descripcion, 27);
+
+      for (final linea in lineasOpcion) {
+        yield pw.Padding(
+          padding: const pw.EdgeInsets.only(left: 4, top: 1),
+          child: pw.Text(
+            linea,
+            style: pw.TextStyle(
+              fontSize: 6.9,
+              color: PdfColor.fromHex('#555555'),
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  static List<Map<String, dynamic>> _opciones(dynamic value) {
+    if (value is! List) return <Map<String, dynamic>>[];
+    return value
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .where((e) => _texto(e['nombre_opcion']).trim().isNotEmpty)
+        .toList();
+  }
+
+  static String _descripcionOpcion(Map<String, dynamic> opcion) {
+    final grupo = _texto(opcion['nombre_grupo']).trim();
+    final nombre = _texto(opcion['nombre_opcion']).trim();
+    if (grupo.isEmpty || grupo.toLowerCase() == 'componente') return nombre;
+    return '$grupo: $nombre';
   }
 
   pw.Widget _cell(

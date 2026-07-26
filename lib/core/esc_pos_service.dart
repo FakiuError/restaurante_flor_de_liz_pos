@@ -127,8 +127,13 @@ class EscPosService {
       final nombre = (p['nombre'] ?? '').toString();
       final precio = double.tryParse(p['precio'].toString()) ?? 0;
       final cantidad = double.tryParse(p['cantidad'].toString()) ?? 0;
+      final opciones = _normalizarOpciones(p['opciones']);
+      final firmaOpciones = opciones
+          .map((o) => '${o['nombre_grupo']}|${o['nombre_opcion']}')
+          .join('||');
 
-      final key = '$id|$precio';
+      // Las combinaciones diferentes de un mismo platillo no deben unificarse.
+      final key = '$id|$precio|$firmaOpciones';
 
       if (!itemsNormalizados.containsKey(key)) {
         itemsNormalizados[key] = {
@@ -136,6 +141,7 @@ class EscPosService {
           'nombre': nombre,
           'precio': precio,
           'cantidad': 0.0,
+          'opciones': opciones,
         };
       }
 
@@ -178,6 +184,18 @@ class EscPosService {
           PosColumn(text: '', width: 2),
           PosColumn(text: '', width: 4),
         ]));
+      }
+
+      final opciones = _normalizarOpciones(p['opciones']);
+      for (final opcion in opciones) {
+        final descripcion = '- ${_descripcionOpcion(opcion)}';
+        final lineasOpcion = _splitText(descripcion, 28);
+        for (final linea in lineasOpcion) {
+          bytes.addAll(gen.text(
+            '  $linea',
+            styles: const PosStyles(fontType: PosFontType.fontB),
+          ));
+        }
       }
     }
 
@@ -235,6 +253,22 @@ class EscPosService {
       'printEscPos',
       Uint8List.fromList(bytes),
     );
+  }
+
+  static List<Map<String, dynamic>> _normalizarOpciones(dynamic value) {
+    if (value is! List) return <Map<String, dynamic>>[];
+    return value
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .where((e) => (e['nombre_opcion'] ?? '').toString().trim().isNotEmpty)
+        .toList();
+  }
+
+  static String _descripcionOpcion(Map<String, dynamic> opcion) {
+    final grupo = (opcion['nombre_grupo'] ?? '').toString().trim();
+    final nombre = (opcion['nombre_opcion'] ?? '').toString().trim();
+    if (grupo.isEmpty || grupo.toLowerCase() == 'componente') return nombre;
+    return '$grupo: $nombre';
   }
 
   static List<String> _splitText(String text, int maxLength) {
