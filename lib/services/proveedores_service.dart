@@ -144,6 +144,8 @@ class ProveedoresService {
     required String metodo,
     required double totalEntrada,
     required List<Map<String, dynamic>> items,
+    required int estadoRecepcion,
+    required int estadoPago,
   }) async {
     try {
       final res = await http.post(
@@ -158,6 +160,8 @@ class ProveedoresService {
           'metodo': metodo,
           'total_entrada': totalEntrada,
           'items': items,
+          'estado_recepcion': estadoRecepcion,
+          'estado_pago': estadoPago,
         }),
       );
 

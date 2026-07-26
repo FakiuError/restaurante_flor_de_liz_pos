@@ -156,14 +156,6 @@ class _ProveedoresScreenState extends State<ProveedoresScreen> {
   }
 
   Future<void> _abrirDialogEntradaProveedor(Map<String, dynamic> proveedor) async {
-    if (!CajaActiva().tieneCajaActiva || CajaActiva().idCaja == null) {
-      _mostrarMensaje(
-        'Debes activar una caja diaria antes de registrar una entrada a proveedor',
-        color: Colors.orange.shade800,
-      );
-      return;
-    }
-
     if (UsuarioActivo().id == null) {
       _mostrarMensaje('No se encontró el usuario activo');
       return;
@@ -460,6 +452,8 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
   bool _totalEditadoManual = false;
   bool _sincronizandoTotalCtrl = false;
   String _metodo = 'efectivo';
+  int _estadoRecepcion = 1; // 1 Recibido, 2 Pendiente
+  int _estadoPago = 1; // 1 Pagado, 2 Pendiente
 
   double get _totalCalculadoItems => _items.fold<double>(
     0,
@@ -591,8 +585,16 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
     final idCaja = CajaActiva().idCaja;
     final idEmpleado = UsuarioActivo().id;
 
-    if (idCaja == null || idEmpleado == null) {
-      _mostrarMensaje('Debes tener una caja activa y un usuario activo');
+    if (idEmpleado == null) {
+      _mostrarMensaje('Debes tener un usuario activo');
+      return;
+    }
+
+    // El flujo anterior se conserva como predeterminado: Recibido + Pagado.
+    // Solo el pago requiere caja activa; una recepción pendiente o un ingreso
+    // recibido con pago pendiente puede registrarse sin afectar caja.
+    if (_estadoPago == 1 && idCaja == null) {
+      _mostrarMensaje('Debes activar una caja para registrar el pago de la entrada');
       return;
     }
 
@@ -633,19 +635,21 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
       final res = await widget.service.registrarEntradaProveedor(
         idProveedor: idProveedor,
         proveedor: _nombreProveedor,
-        idCaja: idCaja,
+        idCaja: idCaja ?? 0,
         idEmpleado: idEmpleado,
         esCaja: _esCaja,
         metodo: _metodo,
         totalEntrada: totalEntrada,
         items: itemsApi,
+        estadoRecepcion: _estadoRecepcion,
+        estadoPago: _estadoPago,
       );
 
       if (!mounted) return;
 
       if (res['success'] == true) {
         final total = CurrencyUtils.parse(res['total'] ?? _totalEntrada);
-        if (_esCaja) {
+        if (_estadoPago == 1 && _esCaja) {
           _actualizarCajaActivaLocal(total);
         }
 
@@ -691,27 +695,30 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.white,
-      insetPadding: const EdgeInsets.all(22),
+      insetPadding: const EdgeInsets.all(18),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.94,
-          maxHeight: MediaQuery.of(context).size.height * 0.90,
+          maxWidth: MediaQuery.of(context).size.width * 0.97,
+          maxHeight: MediaQuery.of(context).size.height * 0.92,
           minWidth: 1080,
           minHeight: 640,
         ),
         child: Padding(
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.all(20),
           child: Column(
             children: [
               _buildHeader(),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               Expanded(
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(flex: 7, child: _buildProductosPanel()),
-                    const SizedBox(width: 18),
-                    Expanded(flex: 5, child: _buildResumenPanel()),
+                    Expanded(flex: 6, child: _buildProductosPanel()),
+                    const SizedBox(width: 14),
+                    Expanded(flex: 4, child: _buildResumenPanel()),
+                    const SizedBox(width: 14),
+                    Expanded(flex: 5, child: _buildConfiguracionPanel()),
                   ],
                 ),
               ),
@@ -753,7 +760,7 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
               ),
               const SizedBox(height: 3),
               const Text(
-                'Selecciona productos del proveedor, ajusta cantidades/precios y registra el gasto asociado.',
+                'Selecciona productos, ajusta cantidades y precios; luego define recepción y pago.',
                 style: TextStyle(color: Colors.black54, fontSize: 13),
               ),
             ],
@@ -778,17 +785,22 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(12),
             child: TextField(
               controller: _buscarCtrl,
               onChanged: _buscarProductos,
               decoration: InputDecoration(
                 hintText: 'Buscar productos de $_nombreProveedor...',
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(Icons.search, size: 21),
+                isDense: true,
                 filled: true,
                 fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 13,
+                ),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(13),
                   borderSide: BorderSide.none,
                 ),
               ),
@@ -799,20 +811,32 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
             child: _cargandoProductos
                 ? const Center(child: CircularProgressIndicator())
                 : _productos.isEmpty
-                ? _emptyBox('Este proveedor no tiene productos activos asociados')
-                : GridView.builder(
-              padding: const EdgeInsets.all(14),
-              gridDelegate:
-              const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 0.82,
-              ),
-              itemCount: _productos.length,
-              itemBuilder: (_, index) =>
-                  _buildProductoCard(_productos[index]),
-            ),
+                    ? _emptyBox(
+                        'Este proveedor no tiene productos activos asociados',
+                      )
+                    : LayoutBuilder(
+                        builder: (context, constraints) {
+                          final columns = constraints.maxWidth >= 620
+                              ? 4
+                              : constraints.maxWidth >= 420
+                                  ? 3
+                                  : 2;
+
+                          return GridView.builder(
+                            padding: const EdgeInsets.all(12),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: columns,
+                              mainAxisSpacing: 10,
+                              crossAxisSpacing: 10,
+                              childAspectRatio: columns >= 4 ? 0.92 : 0.86,
+                            ),
+                            itemCount: _productos.length,
+                            itemBuilder: (_, index) =>
+                                _buildProductoCard(_productos[index]),
+                          );
+                        },
+                      ),
           ),
         ],
       ),
@@ -821,101 +845,131 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
 
   Widget _buildProductoCard(Map<String, dynamic> producto) {
     final seleccionado = _items.any(
-          (item) => item.idProducto.toString() == producto['id'].toString(),
+      (item) => item.idProducto.toString() == producto['id'].toString(),
     );
     final imageUrl = ImageUrlUtils.resolve(producto['url_imagen']);
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () => _agregarProducto(producto),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 170),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: seleccionado
-                ? const Color(0xFF536DFE)
-                : Colors.grey.shade200,
-            width: seleccionado ? 1.6 : 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 5),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => _agregarProducto(producto),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 170),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: seleccionado
+                  ? const Color(0xFF536DFE)
+                  : Colors.grey.shade200,
+              width: seleccionado ? 1.7 : 1,
             ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: ClipRRect(
-                borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(16)),
-                child: imageUrl.isEmpty
-                    ? Container(
-                  width: double.infinity,
-                  color: Colors.grey.shade100,
-                  child: const Icon(
-                    Icons.inventory_2_outlined,
-                    color: Colors.grey,
-                    size: 40,
-                  ),
-                )
-                    : CachedNetworkImage(
-                  imageUrl: imageUrl,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  placeholder: (_, __) => Container(
-                    color: Colors.grey.shade200,
-                  ),
-                  errorWidget: (_, __, ___) => Container(
-                    color: Colors.grey.shade100,
-                    child: const Icon(
-                      Icons.inventory_2_outlined,
-                      color: Colors.grey,
-                      size: 38,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.035),
+                blurRadius: 8,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ClipRRect(
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(14),
+                      ),
+                      child: imageUrl.isEmpty
+                          ? Container(
+                              color: Colors.grey.shade100,
+                              child: const Icon(
+                                Icons.inventory_2_outlined,
+                                color: Colors.grey,
+                                size: 32,
+                              ),
+                            )
+                          : CachedNetworkImage(
+                              imageUrl: imageUrl,
+                              fit: BoxFit.cover,
+                              placeholder: (_, __) => Container(
+                                color: Colors.grey.shade200,
+                              ),
+                              errorWidget: (_, __, ___) => Container(
+                                color: Colors.grey.shade100,
+                                child: const Icon(
+                                  Icons.inventory_2_outlined,
+                                  color: Colors.grey,
+                                  size: 30,
+                                ),
+                              ),
+                            ),
                     ),
-                  ),
+                    if (seleccionado)
+                      Positioned(
+                        top: 7,
+                        right: 7,
+                        child: Container(
+                          width: 25,
+                          height: 25,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF536DFE),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.check_rounded,
+                            size: 17,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 9, 10, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    producto['nombre'].toString(),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(9, 8, 9, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      producto['nombre'].toString(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12.5,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    'Compra ${CurrencyUtils.formatCop(producto['precio_compra'])}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.green,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
+                    const SizedBox(height: 4),
+                    Text(
+                      'Compra ${CurrencyUtils.formatCop(producto['precio_compra'])}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.green,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11.5,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Stock: ${_formatCantidad(producto['stock'])}',
-                    style: const TextStyle(color: Colors.black54, fontSize: 11.5),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      'Stock: ${_formatCantidad(producto['stock'])}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.black54,
+                        fontSize: 10.5,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -932,26 +986,34 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
         children: [
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: Colors.grey.shade100,
-              borderRadius:
-              const BorderRadius.vertical(top: Radius.circular(18)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(18),
+              ),
             ),
             child: Row(
               children: [
-                const Icon(Icons.receipt_long_outlined,
-                    color: Color(0xFFdd0330)),
+                const Icon(
+                  Icons.receipt_long_outlined,
+                  color: Color(0xFFdd0330),
+                ),
                 const SizedBox(width: 8),
                 const Expanded(
                   child: Text(
                     'Resumen de entrada',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
                   ),
                 ),
                 Container(
-                  padding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFdd0330).withOpacity(0.10),
                     borderRadius: BorderRadius.circular(20),
@@ -961,7 +1023,7 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
                     style: const TextStyle(
                       color: Color(0xFFdd0330),
                       fontWeight: FontWeight.bold,
-                      fontSize: 12,
+                      fontSize: 11.5,
                     ),
                   ),
                 ),
@@ -972,179 +1034,423 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
             child: _items.isEmpty
                 ? _emptyBox('Agrega productos desde el panel izquierdo')
                 : ListView.separated(
+                    padding: const EdgeInsets.all(12),
+                    itemCount: _items.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 9),
+                    itemBuilder: (_, index) =>
+                        _buildItemEntrada(_items[index]),
+                  ),
+          ),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                const Text(
+                  'Calculado',
+                  style: TextStyle(
+                    color: Colors.black54,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  CurrencyUtils.formatCop(_totalCalculadoItems),
+                  style: const TextStyle(
+                    color: Color(0xFFdd0330),
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildConfiguracionPanel() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7F4F3),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(18),
+              ),
+            ),
+            child: const Row(
+              children: [
+                Icon(
+                  Icons.tune_rounded,
+                  color: Color(0xFF351116),
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Recepción, pago y total',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(14),
-              itemCount: _items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (_, index) => _buildItemEntrada(_items[index]),
+              child: Column(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF7F4F3),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFEDE3E3)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(
+                              Icons.rule_folder_outlined,
+                              size: 20,
+                              color: Color(0xFF351116),
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              'Estado inicial de la entrada',
+                              style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: DropdownButtonFormField<int>(
+                                value: _estadoRecepcion,
+                                isExpanded: true,
+                                decoration: InputDecoration(
+                                  labelText: 'Recepción',
+                                  isDense: true,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                items: const [
+                                  DropdownMenuItem(
+                                    value: 1,
+                                    child: Text('Recibido'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 2,
+                                    child: Text('Pendiente'),
+                                  ),
+                                ],
+                                onChanged: _guardando
+                                    ? null
+                                    : (value) => setState(
+                                          () =>
+                                              _estadoRecepcion = value ?? 1,
+                                        ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: DropdownButtonFormField<int>(
+                                value: _estadoPago,
+                                isExpanded: true,
+                                decoration: InputDecoration(
+                                  labelText: 'Pago',
+                                  isDense: true,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                items: const [
+                                  DropdownMenuItem(
+                                    value: 1,
+                                    child: Text('Pagado'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 2,
+                                    child: Text('Pendiente'),
+                                  ),
+                                ],
+                                onChanged: _guardando
+                                    ? null
+                                    : (value) => setState(
+                                          () => _estadoPago = value ?? 1,
+                                        ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Icon(
+                              _estadoRecepcion == 1
+                                  ? Icons.inventory_rounded
+                                  : Icons.schedule_rounded,
+                              size: 16,
+                              color: _estadoRecepcion == 1
+                                  ? Colors.green.shade700
+                                  : Colors.orange.shade800,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                _estadoRecepcion == 1
+                                    ? 'El inventario aumentará al guardar.'
+                                    : 'El inventario aumentará cuando confirmes la recepción.',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: _estadoRecepcion == 1
+                                      ? Colors.green.shade700
+                                      : Colors.orange.shade800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (_estadoPago == 1) ...[
+                    SwitchListTile.adaptive(
+                      value: _esCaja,
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      activeColor: const Color(0xFFdd0330),
+                      title: const Text(
+                        'El gasto sale de caja diaria',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        _esCaja
+                            ? 'Se descontará del saldo del método elegido.'
+                            : 'Quedará asociado a la caja, pero no descontará saldo físico.',
+                      ),
+                      onChanged: _guardando
+                          ? null
+                          : (value) => setState(() => _esCaja = value),
+                    ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                      value: _metodo,
+                      decoration: InputDecoration(
+                        labelText: 'Método del gasto',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'efectivo',
+                          child: Text('Efectivo'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'nequi',
+                          child: Text('Nequi'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'daviplata',
+                          child: Text('Daviplata'),
+                        ),
+                      ],
+                      onChanged: _guardando
+                          ? null
+                          : (value) => setState(() => _metodo = value!),
+                    ),
+                  ] else ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.deepPurple.withOpacity(0.07),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.deepPurple.withOpacity(0.18),
+                        ),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(
+                            Icons.schedule_rounded,
+                            color: Colors.deepPurple,
+                          ),
+                          SizedBox(width: 9),
+                          Expanded(
+                            child: Text(
+                              'El pago queda pendiente: no se genera gasto ni se descuenta dinero de caja.',
+                              style: TextStyle(
+                                color: Colors.deepPurple,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFdd0330).withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: const Color(0xFFdd0330).withOpacity(0.18),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                'Total entrada',
+                                style: TextStyle(
+                                  color: Color(0xFFdd0330),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            if (_totalEditadoManual)
+                              TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  foregroundColor: const Color(0xFFdd0330),
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                ),
+                                onPressed:
+                                    _guardando ? null : _usarTotalCalculado,
+                                icon: const Icon(
+                                  Icons.refresh_rounded,
+                                  size: 16,
+                                ),
+                                label: const Text('Usar calculado'),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _totalEntradaCtrl,
+                          enabled: !_guardando,
+                          textAlign: TextAlign.right,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: const [
+                            ColombianCurrencyInputFormatter(),
+                          ],
+                          style: const TextStyle(
+                            color: Color(0xFFdd0330),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 20,
+                          ),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            filled: true,
+                            fillColor: Colors.white,
+                            hintText: '\$ 0',
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
+                          ),
+                          onChanged: (_) => _marcarTotalManual(),
+                        ),
+                        if (_totalEditadoManual) ...[
+                          const SizedBox(height: 7),
+                          Text(
+                            'Calculado por productos: ${CurrencyUtils.formatCop(_totalCalculadoItems)}'
+                            '  •  Diferencia: ${CurrencyUtils.formatCop(_diferenciaTotalManual)}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.black54,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           const Divider(height: 1),
           Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
+            padding: const EdgeInsets.all(12),
+            child: Row(
               children: [
-                SwitchListTile.adaptive(
-                  value: _esCaja,
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  activeColor: const Color(0xFFdd0330),
-                  title: const Text(
-                    'El gasto sale de caja diaria',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(
-                    _esCaja
-                        ? 'Se descontará del saldo del método elegido.'
-                        : 'Quedará asociado a la caja, pero no descontará saldo físico.',
-                  ),
-                  onChanged: _guardando
-                      ? null
-                      : (value) => setState(() => _esCaja = value),
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  value: _metodo,
-                  decoration: InputDecoration(
-                    labelText: 'Método del gasto',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 12,
-                    ),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: 'efectivo', child: Text('Efectivo')),
-                    DropdownMenuItem(value: 'nequi', child: Text('Nequi')),
-                    DropdownMenuItem(value: 'daviplata', child: Text('Daviplata')),
-                  ],
-                  onChanged:
-                  _guardando ? null : (value) => setState(() => _metodo = value!),
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFdd0330).withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: const Color(0xFFdd0330).withOpacity(0.18),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: Text(
-                              'Total entrada',
-                              style: TextStyle(
-                                color: Color(0xFFdd0330),
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          if (_totalEditadoManual)
-                            TextButton.icon(
-                              style: TextButton.styleFrom(
-                                foregroundColor: const Color(0xFFdd0330),
-                                visualDensity: VisualDensity.compact,
-                                padding: const EdgeInsets.symmetric(horizontal: 8),
-                              ),
-                              onPressed: _guardando ? null : _usarTotalCalculado,
-                              icon: const Icon(Icons.refresh_rounded, size: 16),
-                              label: const Text('Usar calculado'),
-                            ),
-                        ],
+                Expanded(
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _totalEntradaCtrl,
-                        enabled: !_guardando,
-                        textAlign: TextAlign.right,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: const [ColombianCurrencyInputFormatter()],
-                        style: const TextStyle(
-                          color: Color(0xFFdd0330),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 20,
-                        ),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          filled: true,
-                          fillColor: Colors.white,
-                          hintText: '\$ 0',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 12,
-                          ),
-                        ),
-                        onChanged: (_) => _marcarTotalManual(),
-                      ),
-                      if (_totalEditadoManual) ...[
-                        const SizedBox(height: 7),
-                        Text(
-                          'Calculado por productos: ${CurrencyUtils.formatCop(_totalCalculadoItems)}'
-                              '  •  Diferencia: ${CurrencyUtils.formatCop(_diferenciaTotalManual)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.black54,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        onPressed:
+                    ),
+                    onPressed:
                         _guardando ? null : () => Navigator.pop(context, false),
-                        child: const Text('Cancelar'),
+                    child: const Text('Cancelar'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFdd0330),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFdd0330),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        onPressed: _guardando ? null : _guardarEntrada,
-                        icon: _guardando
-                            ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                            : const Icon(Icons.save_outlined),
-                        label: Text(_guardando ? 'Guardando...' : 'Guardar entrada'),
-                      ),
+                    onPressed: _guardando ? null : _guardarEntrada,
+                    icon: _guardando
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.save_outlined),
+                    label: Text(
+                      _guardando ? 'Guardando...' : 'Guardar entrada',
                     ),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -1156,7 +1462,7 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
 
   Widget _buildItemEntrada(_EntradaItem item) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: Colors.grey.shade50,
         borderRadius: BorderRadius.circular(14),
@@ -1183,7 +1489,7 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Row(
             children: [
               Expanded(

@@ -15,6 +15,7 @@ import '../platillos_screen.dart';
 import '../cajas_screen.dart';
 import '../ventas_screen.dart';
 import '../salon_screen.dart';
+import '../entradas_screen.dart';
 
 class MainLayout extends StatefulWidget {
   final String rol;
@@ -58,6 +59,7 @@ class _MainLayoutState extends State<MainLayout> {
         'usuarios',
         'mesas',
         'cajas',
+        'entradas',
       };
     }
 
@@ -212,6 +214,8 @@ class _MainLayoutState extends State<MainLayout> {
         return 'Mesas';
       case 'cajas':
         return 'Cajas';
+      case 'entradas':
+        return 'Entradas';
       default:
         return 'Sección';
     }
@@ -281,6 +285,14 @@ class _MainLayoutState extends State<MainLayout> {
         return CajasScreen(
           rol: widget.rol,
           idUsuario: _activeUserId,
+        );
+      case 'entradas':
+        return EntradasScreen(
+          onOpenProveedores: () {
+            setState(() {
+              _currentSection = 'proveedores';
+            });
+          },
         );
       default:
         return _placeholder('Sección');

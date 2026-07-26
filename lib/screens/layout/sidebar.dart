@@ -26,6 +26,11 @@ class Sidebar extends StatelessWidget {
     return const <_MenuItem>[];
   }
 
+  List<_MenuItem> get _visibleBottomItems {
+    if (_isAdmin) return _bottomItems;
+    return _bottomItems.where((item) => item.key != 'entradas').toList();
+  }
+
   static const Color _sidebarDark = Color(0xFF111113);
   static const Color _sidebarSoft = Color(0xFF18181B);
   static const Color _activeBg = Color(0xFF351116);
@@ -83,22 +88,26 @@ class Sidebar extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(10, 12, 10, collapsed ? 14 : 18),
             child: collapsed
                 ? Column(
-                    children: _bottomItems
+                    children: _visibleBottomItems
                         .map(
                           (item) => _FooterIconButton(
                             item: item,
                             collapsed: true,
+                            selected: selectedKey == item.key,
+                            onTap: () => onSelect(item.key),
                           ),
                         )
                         .toList(),
                   )
                 : Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: _bottomItems
+                    children: _visibleBottomItems
                         .map(
                           (item) => _FooterIconButton(
                             item: item,
                             collapsed: false,
+                            selected: selectedKey == item.key,
+                            onTap: () => onSelect(item.key),
                           ),
                         )
                         .toList(),
@@ -322,10 +331,14 @@ class _SidebarItemState extends State<_SidebarItem> {
 class _FooterIconButton extends StatefulWidget {
   final _MenuItem item;
   final bool collapsed;
+  final bool selected;
+  final VoidCallback onTap;
 
   const _FooterIconButton({
     required this.item,
     required this.collapsed,
+    required this.selected,
+    required this.onTap,
   });
 
   @override
@@ -341,21 +354,29 @@ class _FooterIconButtonState extends State<_FooterIconButton> {
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-        width: widget.collapsed ? 48 : 48,
-        height: 42,
-        margin: widget.collapsed ? const EdgeInsets.only(bottom: 8) : EdgeInsets.zero,
-        decoration: BoxDecoration(
-          color: _hover ? Sidebar._hoverBg : Colors.transparent,
-          borderRadius: BorderRadius.circular(13),
-        ),
-        alignment: Alignment.center,
-        child: _TwoToneSvgIcon(
-          svg: widget.item.svg,
-          active: _hover,
-          size: 22,
+      child: GestureDetector(
+        onTap: widget.onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          width: 48,
+          height: 42,
+          margin: widget.collapsed ? const EdgeInsets.only(bottom: 8) : EdgeInsets.zero,
+          decoration: BoxDecoration(
+            color: widget.selected
+                ? Sidebar._activeBg
+                : _hover
+                    ? Sidebar._hoverBg
+                    : Colors.transparent,
+            borderRadius: BorderRadius.circular(13),
+          ),
+          alignment: Alignment.center,
+          child: _TwoToneSvgIcon(
+            svg: widget.item.svg,
+            active: widget.selected || _hover,
+            size: 22,
+          ),
         ),
       ),
     );
@@ -461,7 +482,7 @@ const List<_MenuItem> _cashierItems = [
 ];
 
 const List<_MenuItem> _bottomItems = [
-  _MenuItem(key: 'soporte', label: 'Soporte', svg: _supportSvg),
+  _MenuItem(key: 'entradas', label: 'Entradas', svg: _entriesSvg),
   _MenuItem(key: 'alertas', label: 'Alertas', svg: _bellSvg),
   _MenuItem(key: 'ajustes', label: 'Ajustes', svg: _settingsSvg),
   _MenuItem(key: 'salir', label: 'Salir', svg: _logoutSvg),
@@ -487,6 +508,7 @@ const String _ventaRapidaSvg = r'''<svg height="256px" width="256px" version="1.
 
 const String _dashboardSvg = r'''<svg width="256px" height="256px" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 0.0618896V9H15.9381C15.446 12.9463 12.0796 16 8 16C3.58172 16 0 12.4183 0 8C0 3.92038 3.05369 0.553988 7 0.0618896Z" fill="#000000"></path><path d="M9 0.0618897V7H15.9381C15.4869 3.38128 12.6187 0.513137 9 0.0618897Z" fill="#000000"></path></svg>''';
 
+const String _entriesSvg = r'''<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20 8h-3V4H3v16h14v-4h3l3-4-3-4zM5 6h10v12H5V6zm4 2h4v2H9V8zm-2 4h6v2H7v-2zm11-2h1l2 2-2 2h-1v-4z"></path></svg>''';
 const String _supportSvg = r'''<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 3C7.03 3 3 7.03 3 12v5c0 1.1.9 2 2 2h2v-8H5.1c.49-3.39 3.4-6 6.9-6s6.41 2.61 6.9 6H17v8h2c1.1 0 2-.9 2-2v-5c0-4.97-4.03-9-9-9zm-1 16h2v2h-2v-2zm-4-6h2v4H7v-4zm8 0h2v4h-2v-4z"></path></svg>''';
 const String _bellSvg = r'''<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 22a2.6 2.6 0 0 0 2.45-1.75h-4.9A2.6 2.6 0 0 0 12 22zm7-6v-5.2c0-3.16-1.7-5.8-4.7-6.5V3.6a2.3 2.3 0 0 0-4.6 0v.7C6.7 5 5 7.64 5 10.8V16l-2 2v1h18v-1l-2-2z"></path></svg>''';
 const String _settingsSvg = r'''<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M19.43 12.98c.04-.32.07-.65.07-.98s-.02-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1a7.3 7.3 0 0 0-1.69-.98L14.5 2.42A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.5.42L9.13 5.07c-.6.23-1.17.56-1.69.98l-2.49-1a.5.5 0 0 0-.61.22l-2 3.46a.5.5 0 0 0 .12.64l2.11 1.65c-.05.32-.07.65-.07.98s.02.66.07.98l-2.11 1.65a.5.5 0 0 0-.12.64l2 3.46c.13.22.39.31.61.22l2.49-1c.52.41 1.09.74 1.69.98l.37 2.65c.04.24.25.42.5.42h4c.25 0 .46-.18.5-.42l.37-2.65c.6-.24 1.17-.57 1.69-.98l2.49 1c.22.09.48 0 .61-.22l2-3.46a.5.5 0 0 0-.12-.64l-2.11-1.65zM12 15.5A3.5 3.5 0 1 1 12 8a3.5 3.5 0 0 1 0 7.5z"></path></svg>''';
