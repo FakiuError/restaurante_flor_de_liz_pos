@@ -22,24 +22,17 @@ class _CerrarCajaDialogState extends State<CerrarCajaDialog> {
   final _formKey = GlobalKey<FormState>();
   final _efectivoCtrl = TextEditingController();
   final _nequiCtrl = TextEditingController();
-  final _bancolombiaCtrl = TextEditingController();
+  final _daviplataCtrl = TextEditingController();
   final _observacionesCtrl = TextEditingController();
 
   @override
   void dispose() {
     _efectivoCtrl.dispose();
     _nequiCtrl.dispose();
-    _bancolombiaCtrl.dispose();
+    _daviplataCtrl.dispose();
     _observacionesCtrl.dispose();
     super.dispose();
   }
-
-  double _numero(dynamic value) {
-    if (value is num) return value.toDouble();
-    return double.tryParse(value?.toString() ?? '') ?? 0;
-  }
-
-  String _moneda(dynamic value) => CurrencyUtils.formatCop(_numero(value));
 
   void _confirmar() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -47,7 +40,7 @@ class _CerrarCajaDialogState extends State<CerrarCajaDialog> {
     Navigator.pop<Map<String, dynamic>>(context, {
       'saldo_real_efectivo': CurrencyUtils.parse(_efectivoCtrl.text),
       'saldo_real_nequi': CurrencyUtils.parse(_nequiCtrl.text),
-      'saldo_real_bancolombia': CurrencyUtils.parse(_bancolombiaCtrl.text),
+      'saldo_real_daviplata': CurrencyUtils.parse(_daviplataCtrl.text),
       'observaciones_cierre': _observacionesCtrl.text.trim(),
     });
   }
@@ -76,59 +69,24 @@ class _CerrarCajaDialogState extends State<CerrarCajaDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Saldos esperados por el sistema',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            color: _wine,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _expectedCard(
-                                'Efectivo',
-                                widget.caja['efectivo'],
-                                Icons.payments_rounded,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _expectedCard(
-                                'Nequi',
-                                widget.caja['nequi'],
-                                Icons.phone_android_rounded,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _expectedCard(
-                                'Bancolombia',
-                                widget.caja['bancolombia'],
-                                Icons.account_balance_rounded,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 22),
-                        const Text(
                           'Arqueo real del cierre',
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: 17,
                             fontWeight: FontWeight.w900,
                             color: _wine,
                           ),
                         ),
-                        const SizedBox(height: 5),
+                        const SizedBox(height: 6),
                         const Text(
-                          'Ingresa los valores realmente contados o verificados. El reporte comparará estos valores con los esperados.',
+                          'Ingresa únicamente los valores realmente contados o verificados. '
+                          'El sistema realizará la conciliación de manera interna y la diferencia '
+                          'quedará registrada en el reporte de cierre.',
                           style: TextStyle(
                             color: Color(0xFF777179),
-                            height: 1.35,
+                            height: 1.4,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 18),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -137,7 +95,6 @@ class _CerrarCajaDialogState extends State<CerrarCajaDialog> {
                                 controller: _efectivoCtrl,
                                 label: 'Efectivo contado',
                                 icon: Icons.payments_rounded,
-                                expected: widget.caja['efectivo'],
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -146,17 +103,15 @@ class _CerrarCajaDialogState extends State<CerrarCajaDialog> {
                                 controller: _nequiCtrl,
                                 label: 'Saldo real Nequi',
                                 icon: Icons.phone_android_rounded,
-                                expected: widget.caja['nequi'],
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 12),
                         _moneyField(
-                          controller: _bancolombiaCtrl,
-                          label: 'Saldo real Bancolombia',
-                          icon: Icons.account_balance_rounded,
-                          expected: widget.caja['bancolombia'],
+                          controller: _daviplataCtrl,
+                          label: 'Saldo real Daviplata',
+                          icon: Icons.account_balance_wallet_rounded,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
@@ -185,9 +140,7 @@ class _CerrarCajaDialogState extends State<CerrarCajaDialog> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(24, 20, 16, 20),
-      decoration: const BoxDecoration(
-        color: _wine,
-      ),
+      decoration: const BoxDecoration(color: _wine),
       child: Row(
         children: [
           Container(
@@ -214,7 +167,7 @@ class _CerrarCajaDialogState extends State<CerrarCajaDialog> {
                 ),
                 SizedBox(height: 3),
                 Text(
-                  'Arqueo por medio de pago',
+                  'Arqueo confidencial por medio de pago',
                   style: TextStyle(color: Color(0xFFD8C9CC), fontSize: 12.5),
                 ),
               ],
@@ -230,56 +183,10 @@ class _CerrarCajaDialogState extends State<CerrarCajaDialog> {
     );
   }
 
-  Widget _expectedCard(String title, dynamic value, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: _surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEADFE1)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 17, color: _red),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF777179),
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 7),
-          Text(
-            _moneda(value),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: _wine,
-              fontWeight: FontWeight.w900,
-              fontSize: 15,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _moneyField({
     required TextEditingController controller,
     required String label,
     required IconData icon,
-    required dynamic expected,
   }) {
     return TextFormField(
       controller: controller,
@@ -296,22 +203,16 @@ class _CerrarCajaDialogState extends State<CerrarCajaDialog> {
         }
         return null;
       },
-      decoration: _decoration(
-        label: label,
-        icon: icon,
-        helper: 'Esperado: ${_moneda(expected)}',
-      ),
+      decoration: _decoration(label: label, icon: icon),
     );
   }
 
   InputDecoration _decoration({
     required String label,
     required IconData icon,
-    String? helper,
   }) {
     return InputDecoration(
       labelText: label,
-      helperText: helper,
       prefixIcon: Icon(icon, color: _red),
       filled: true,
       fillColor: _surface,

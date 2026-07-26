@@ -457,7 +457,7 @@ const List<_MenuItem> _mainItems = [
 const List<_MenuItem> _cashierItems = [
   _MenuItem(key: 'salon', label: 'Salón', svg: _salonSvg),
   _MenuItem(key: 'venta_rapida', label: 'Venta rápida', svg: _ventaRapidaSvg),
-  _MenuItem(key: 'cajas', label: 'Cerrar caja', svg: _cajasSvg),
+  _MenuItem(key: 'cajas', label: 'Cajas', svg: _cajasSvg),
 ];
 
 const List<_MenuItem> _bottomItems = [

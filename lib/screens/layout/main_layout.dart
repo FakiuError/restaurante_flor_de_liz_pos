@@ -13,7 +13,6 @@ import '../categorias_screen.dart';
 import '../productos_screen.dart';
 import '../platillos_screen.dart';
 import '../cajas_screen.dart';
-import '../cierre_caja_screen.dart';
 import '../ventas_screen.dart';
 import '../salon_screen.dart';
 
@@ -106,6 +105,7 @@ class _MainLayoutState extends State<MainLayout> {
 
       final result = await _cajasService.obtenerCajasAbiertas(
         idEmpleado: userId,
+        idSolicitante: userId,
       );
       final rows = result['data'] is List
           ? (result['data'] as List)
@@ -211,7 +211,7 @@ class _MainLayoutState extends State<MainLayout> {
       case 'mesas':
         return 'Mesas';
       case 'cajas':
-        return _isCashier ? 'Cerrar caja' : 'Cajas';
+        return 'Cajas';
       default:
         return 'Sección';
     }
@@ -278,9 +278,10 @@ class _MainLayoutState extends State<MainLayout> {
       case 'mesas':
         return const MesasScreen();
       case 'cajas':
-        return _isAdmin
-            ? const CajasScreen()
-            : const CierreCajaScreen();
+        return CajasScreen(
+          rol: widget.rol,
+          idUsuario: _activeUserId,
+        );
       default:
         return _placeholder('Sección');
     }

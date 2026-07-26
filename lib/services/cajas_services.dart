@@ -8,11 +8,15 @@ class CajasService {
 
   Future<Map<String, dynamic>> obtenerCajasAbiertas({
     int? idEmpleado,
+    required int idSolicitante,
   }) async {
+    final params = <String, String>{
+      'id_solicitante': idSolicitante.toString(),
+      if (idEmpleado != null) 'id_empleado': idEmpleado.toString(),
+    };
+
     final uri = Uri.parse('$_baseUrl/cajas_listar_abiertas.php').replace(
-      queryParameters: idEmpleado != null
-          ? <String, String>{'id_empleado': idEmpleado.toString()}
-          : null,
+      queryParameters: params,
     );
 
     final res = await http.get(uri);
@@ -24,7 +28,6 @@ class CajasService {
     required double saldoBase,
     required double nequi,
     required double daviplata,
-    required double bancolombia,
     String observaciones = '',
   }) async {
     try {
@@ -43,7 +46,6 @@ class CajasService {
           'saldo_base': saldoBase,
           'nequi': nequi,
           'daviplata': daviplata,
-          'bancolombia': bancolombia,
           'observaciones': observaciones,
         }),
       );
@@ -78,11 +80,17 @@ class CajasService {
     }
   }
 
-  Future<bool> cancelarCaja(int id) async {
+  Future<bool> cancelarCaja({
+    required int id,
+    required int idUsuario,
+  }) async {
     final res = await http.post(
       Uri.parse('$_baseUrl/cajas_cancelar.php'),
       headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'id': id}),
+      body: jsonEncode({
+        'id': id,
+        'id_usuario': idUsuario,
+      }),
     );
 
     final data = jsonDecode(res.body);
@@ -94,7 +102,7 @@ class CajasService {
     required int idEmpleado,
     required double saldoRealEfectivo,
     required double saldoRealNequi,
-    required double saldoRealBancolombia,
+    required double saldoRealDaviplata,
     String observacionesCierre = '',
   }) async {
     final res = await http.post(
@@ -105,7 +113,7 @@ class CajasService {
         'id_empleado': idEmpleado,
         'saldo_real_efectivo': saldoRealEfectivo,
         'saldo_real_nequi': saldoRealNequi,
-        'saldo_real_bancolombia': saldoRealBancolombia,
+        'saldo_real_daviplata': saldoRealDaviplata,
         'observaciones_cierre': observacionesCierre,
       }),
     );

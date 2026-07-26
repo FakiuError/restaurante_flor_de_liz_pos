@@ -4,23 +4,29 @@ import 'package:restaurante_flor_de_liz_pos/core/usuario_activo.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
 
 class CrearCajaDialog extends StatefulWidget {
-  const CrearCajaDialog({Key? key}) : super(key: key);
+  const CrearCajaDialog({super.key});
 
   @override
   State<CrearCajaDialog> createState() => _CrearCajaDialogState();
 }
 
 class _CrearCajaDialogState extends State<CrearCajaDialog> {
-  final _baseCtrl = TextEditingController(text: CurrencyUtils.formatControllerValue(0));
-  final _bancolombiaCtrl = TextEditingController(text: CurrencyUtils.formatControllerValue(0));
-  final _nequiCtrl = TextEditingController(text: CurrencyUtils.formatControllerValue(0));
-  final _daviplataCtrl = TextEditingController(text: CurrencyUtils.formatControllerValue(0));
+  final _baseCtrl = TextEditingController(
+    text: CurrencyUtils.formatControllerValue(0),
+  );
+  final _nequiCtrl = TextEditingController(
+    text: CurrencyUtils.formatControllerValue(0),
+  );
+  final _daviplataCtrl = TextEditingController(
+    text: CurrencyUtils.formatControllerValue(0),
+  );
   final _obsCtrl = TextEditingController();
 
   bool _guardando = false;
   final _service = CajasService();
 
   Future<void> _guardar() async {
+    if (_guardando) return;
     setState(() => _guardando = true);
 
     final ok = await _service.crearCaja(
@@ -28,21 +34,24 @@ class _CrearCajaDialogState extends State<CrearCajaDialog> {
       saldoBase: CurrencyUtils.parse(_baseCtrl.text),
       nequi: CurrencyUtils.parse(_nequiCtrl.text),
       daviplata: CurrencyUtils.parse(_daviplataCtrl.text),
-      bancolombia: CurrencyUtils.parse(_bancolombiaCtrl.text),
-      observaciones: _obsCtrl.text,
+      observaciones: _obsCtrl.text.trim(),
     );
 
+    if (!mounted) return;
     setState(() => _guardando = false);
 
     if (ok) {
       Navigator.pop(context, true);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo crear la caja')),
+      );
     }
   }
 
   @override
   void dispose() {
     _baseCtrl.dispose();
-    _bancolombiaCtrl.dispose();
     _nequiCtrl.dispose();
     _daviplataCtrl.dispose();
     _obsCtrl.dispose();
@@ -52,15 +61,26 @@ class _CrearCajaDialogState extends State<CrearCajaDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Nueva caja'),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: const Text(
+        'Nueva caja',
+        style: TextStyle(fontWeight: FontWeight.w800),
+      ),
       content: SizedBox(
-        width: 420,
+        width: 430,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _input(_baseCtrl, 'Saldo base', money: true),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Registra los saldos con los que inicia el turno.',
+                style: TextStyle(color: Color(0xFF777179)),
+              ),
+            ),
+            const SizedBox(height: 16),
+            _input(_baseCtrl, 'Saldo base en efectivo', money: true),
             _input(_nequiCtrl, 'Nequi inicial', money: true),
-            _input(_bancolombiaCtrl, 'Bancolombia inicial', money: true),
             _input(_daviplataCtrl, 'Daviplata inicial', money: true),
             _input(_obsCtrl, 'Observaciones'),
           ],
@@ -68,51 +88,49 @@ class _CrearCajaDialogState extends State<CrearCajaDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context),
-          style: TextButton.styleFrom(
-            foregroundColor: Colors.black,
-          ),
+          onPressed: _guardando ? null : () => Navigator.pop(context),
+          style: TextButton.styleFrom(foregroundColor: Colors.black),
           child: const Text('Cancelar'),
         ),
         ElevatedButton(
           onPressed: _guardando ? null : _guardar,
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFdd0330),
+            backgroundColor: const Color(0xFFDD0330),
             foregroundColor: Colors.white,
           ),
           child: _guardando
               ? const SizedBox(
-            width: 18,
-            height: 18,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-            ),
-          )
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
               : const Text('Crear'),
         ),
       ],
     );
   }
 
-  Widget _input(TextEditingController c, String label, {bool money = false}) {
+  Widget _input(TextEditingController controller, String label, {bool money = false}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextField(
-        controller: c,
+        controller: controller,
         keyboardType: money ? TextInputType.number : TextInputType.text,
         inputFormatters: money ? const [ColombianCurrencyInputFormatter()] : null,
         decoration: InputDecoration(
           labelText: label,
           hintText: money ? '\$ 0' : null,
-          floatingLabelStyle: const TextStyle(
-            color: Colors.black,
+          filled: true,
+          fillColor: const Color(0xFFF8F4F4),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
           ),
-          focusedBorder: const UnderlineInputBorder(
-            borderSide: BorderSide(
-              color: Colors.black, 
-              width: 2.0,
-            ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFDD0330), width: 1.5),
           ),
         ),
       ),

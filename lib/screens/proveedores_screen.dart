@@ -669,9 +669,6 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
       case 'efectivo':
         caja.actualizarSaldos(efectivo: caja.efectivo - total);
         break;
-      case 'bancolombia':
-        caja.actualizarSaldos(bancolombia: caja.bancolombia - total);
-        break;
       case 'nequi':
         caja.actualizarSaldos(nequi: caja.nequi - total);
         break;
@@ -1019,10 +1016,6 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
                   ),
                   items: const [
                     DropdownMenuItem(value: 'efectivo', child: Text('Efectivo')),
-                    DropdownMenuItem(
-                      value: 'bancolombia',
-                      child: Text('Bancolombia'),
-                    ),
                     DropdownMenuItem(value: 'nequi', child: Text('Nequi')),
                     DropdownMenuItem(value: 'daviplata', child: Text('Daviplata')),
                   ],

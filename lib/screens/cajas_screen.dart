@@ -13,7 +13,14 @@ import 'package:restaurante_flor_de_liz_pos/core/esc_pos_service.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
 
 class CajasScreen extends StatefulWidget {
-  const CajasScreen({Key? key}) : super(key: key);
+  final String rol;
+  final int idUsuario;
+
+  const CajasScreen({
+    super.key,
+    required this.rol,
+    required this.idUsuario,
+  });
 
   @override
   State<CajasScreen> createState() => _CajasScreenState();
@@ -22,6 +29,9 @@ class CajasScreen extends StatefulWidget {
 class _CajasScreenState extends State<CajasScreen> {
   final CajasService _service = CajasService();
 
+  String get _rolNormalizado => widget.rol.trim().toLowerCase();
+  bool get _esAdministrador => _rolNormalizado == 'administrador';
+  bool get _esCajero => _rolNormalizado == 'cajero';
 
   bool _loading = true;
   bool _menuFlotanteAbierto = false;
@@ -37,7 +47,10 @@ class _CajasScreenState extends State<CajasScreen> {
   }
 
   Future<void> _cargarCajas() async {
-    final res = await _service.obtenerCajasAbiertas();
+    final res = await _service.obtenerCajasAbiertas(
+      idEmpleado: _esCajero ? widget.idUsuario : null,
+      idSolicitante: widget.idUsuario,
+    );
 
     List<Map<String, dynamic>> cajas = [];
 
@@ -49,12 +62,17 @@ class _CajasScreenState extends State<CajasScreen> {
 
     setState(() {
       _cajasAbiertas = cajas;
-      _cajaSeleccionada ??= cajas.isNotEmpty ? cajas.first : null;
+      if (_cajaSeleccionada == null ||
+          !cajas.any((c) => c['id'].toString() == _cajaSeleccionada?['id'].toString())) {
+        _cajaSeleccionada = cajas.isNotEmpty ? cajas.first : null;
+      }
       _loading = false;
     });
   }
 
   Future<void> _confirmarCancelarCaja() async {
+    if (!_esAdministrador || _cajaSeleccionada == null) return;
+
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -78,7 +96,10 @@ class _CajasScreenState extends State<CajasScreen> {
     );
 
     if (ok == true) {
-      await _service.cancelarCaja(_cajaSeleccionada!['id']);
+      await _service.cancelarCaja(
+        id: int.parse(_cajaSeleccionada!['id'].toString()),
+        idUsuario: widget.idUsuario,
+      );
 
       // Si era la caja activa → limpiar
       if (CajaActiva().caja?['id'] == _cajaSeleccionada!['id']) {
@@ -94,7 +115,10 @@ class _CajasScreenState extends State<CajasScreen> {
     if (caja == null) return null;
 
     try {
-      final response = await _service.obtenerCajasAbiertas();
+      final response = await _service.obtenerCajasAbiertas(
+        idEmpleado: _esCajero ? widget.idUsuario : null,
+        idSolicitante: widget.idUsuario,
+      );
       final rows = response['data'] is List
           ? (response['data'] as List)
               .whereType<Map>()
@@ -154,8 +178,8 @@ class _CajasScreenState extends State<CajasScreen> {
         idEmpleado: UsuarioActivo().id!,
         saldoRealEfectivo: (arqueo['saldo_real_efectivo'] as num).toDouble(),
         saldoRealNequi: (arqueo['saldo_real_nequi'] as num).toDouble(),
-        saldoRealBancolombia:
-            (arqueo['saldo_real_bancolombia'] as num).toDouble(),
+        saldoRealDaviplata:
+            (arqueo['saldo_real_daviplata'] as num).toDouble(),
         observacionesCierre:
             arqueo['observaciones_cierre']?.toString() ?? '',
       );
@@ -557,7 +581,7 @@ class _CajasScreenState extends State<CajasScreen> {
           ),
         ),
 
-        _buildMenuFlotante(),
+        if (_esAdministrador) _buildMenuFlotante(),
       ],
     );
   }
@@ -789,7 +813,25 @@ class _CajasScreenState extends State<CajasScreen> {
   // ───────────────── CAJA SELECCIONADA ─────────────────
   Widget _buildCajaActiva() {
     if (_cajaSeleccionada == null) {
-      return const Center(child: Text('No hay cajas abiertas'));
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFEDE3E3)),
+        ),
+        child: const Row(
+          children: [
+            Icon(Icons.point_of_sale_outlined, color: Color(0xFFDD0330)),
+            SizedBox(width: 12),
+            Text(
+              'No hay cajas abiertas',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      );
     }
 
     final c = _cajaSeleccionada!;
@@ -807,8 +849,8 @@ class _CajasScreenState extends State<CajasScreen> {
         ],
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // INFO
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -816,16 +858,42 @@ class _CajasScreenState extends State<CajasScreen> {
                 _info('Empleado', c['empleado']),
                 _info('Fecha apertura', c['fecha_apertura']),
                 const SizedBox(height: 12),
-                _info('Base', c['saldo_base'], esMoneda: true),
-                _info('Efectivo', c['efectivo'], esMoneda: true),
-                _info('Nequi', c['nequi'], esMoneda: true),
-                _info('Bancolombia', c['bancolombia'], esMoneda: true),
-                _info('Daviplata', c['daviplata'], esMoneda: true),
+                if (_esAdministrador) ...[
+                  _info('Base', c['saldo_base'], esMoneda: true),
+                  _info('Efectivo', c['efectivo'], esMoneda: true),
+                  _info('Nequi', c['nequi'], esMoneda: true),
+                  _info('Daviplata', c['daviplata'], esMoneda: true),
+                ] else
+                  Container(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    padding: const EdgeInsets.all(15),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8F4F4),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFEADFE1)),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.visibility_off_rounded, color: Color(0xFFDD0330)),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Los saldos de la caja permanecen protegidos. '
+                            'Podrás registrar gastos y realizar el arqueo al finalizar el turno.',
+                            style: TextStyle(
+                              color: Color(0xFF5E565B),
+                              height: 1.35,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
-
-          // ICONO + BOTONES
+          const SizedBox(width: 20),
           Column(
             children: [
               Image.asset(
@@ -833,7 +901,10 @@ class _CajasScreenState extends State<CajasScreen> {
                 height: 110,
               ),
               const SizedBox(height: 12),
-              Row(
+              Wrap(
+                spacing: 12,
+                runSpacing: 10,
+                alignment: WrapAlignment.end,
                 children: [
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
@@ -841,6 +912,7 @@ class _CajasScreenState extends State<CajasScreen> {
                       foregroundColor: Colors.white,
                     ),
                     onPressed: () async {
+                      CajaActiva().activarCaja(c);
                       final creado = await showDialog<bool>(
                         context: context,
                         barrierDismissible: false,
@@ -848,40 +920,38 @@ class _CajasScreenState extends State<CajasScreen> {
                       );
 
                       if (creado == true) {
-                        // Aquí actualizas lo que necesites
-                        // por ejemplo:
-                        setState(() {});
+                        await _cargarCajas();
                       }
                     },
                     child: const Text('Nuevo gasto'),
                   ),
-                  const SizedBox(width: 12),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.green,
                       foregroundColor: Colors.white,
                     ),
                     onPressed: () {
-                      CajaActiva().activarCaja(_cajaSeleccionada!);
-
+                      CajaActiva().activarCaja(c);
                       setState(() {});
                     },
                     child: const Text('Activar'),
                   ),
-                  const SizedBox(width: 12),
-                  if (_cajaSeleccionada != null)
+                  if (_esAdministrador)
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.red.shade600,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 14,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       icon: const Icon(Icons.cancel),
                       label: const Text('Cancelar caja'),
-                      onPressed: () => _confirmarCancelarCaja(),
+                      onPressed: _confirmarCancelarCaja,
                     ),
                 ],
               ),

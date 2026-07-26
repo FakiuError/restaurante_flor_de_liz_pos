@@ -484,7 +484,6 @@ class _DialogoAbonoState extends State<_DialogoAbono> {
             value: metodo,
             items: const [
               DropdownMenuItem(value: 'efectivo', child: Text('Efectivo')),
-              DropdownMenuItem(value: 'bancolombia', child: Text('Bancolombia')),
               DropdownMenuItem(value: 'nequi', child: Text('Nequi')),
               DropdownMenuItem(value: 'daviplata', child: Text('Daviplata')),
             ],

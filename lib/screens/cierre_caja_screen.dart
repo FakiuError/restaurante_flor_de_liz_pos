@@ -38,8 +38,8 @@ class _CierreCajaScreenState extends State<CierreCajaScreen> {
     final userId = UsuarioActivo().id;
 
     try {
-      final result = await _service.obtenerCajasAbiertas(
-        idEmpleado: userId,
+      final result = await _service.obtenerCajasAbiertas(idSolicitante: 0
+
       );
       final rows = result['data'] is List
           ? (result['data'] as List)
@@ -100,8 +100,8 @@ class _CierreCajaScreenState extends State<CierreCajaScreen> {
         saldoRealEfectivo:
             (audit['saldo_real_efectivo'] as num).toDouble(),
         saldoRealNequi: (audit['saldo_real_nequi'] as num).toDouble(),
-        saldoRealBancolombia:
-            (audit['saldo_real_bancolombia'] as num).toDouble(),
+        saldoRealDaviplata:
+            (audit['saldo_real_daviplata'] as num).toDouble(),
         observacionesCierre:
             audit['observaciones_cierre']?.toString() ?? '',
       );

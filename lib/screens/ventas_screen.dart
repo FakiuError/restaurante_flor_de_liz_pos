@@ -1291,25 +1291,21 @@ class _ConfirmarVentaDialogState extends State<ConfirmarVentaDialog> {
                                     child: Row(
                                       children: [
                                         Icon(
-                                          metodoPago == 'bancolombia'
-                                              ? Icons.account_balance
-                                              : metodoPago == 'nequi'
+                                          metodoPago == 'nequi'
                                               ? Icons.phone_android
                                               : metodoPago == 'daviplata'
-                                              ? Icons.account_balance_wallet
-                                              : Icons.schedule,
+                                                  ? Icons.account_balance_wallet
+                                                  : Icons.schedule,
                                           color: const Color(0xFFc0733d),
                                         ),
                                         const SizedBox(width: 10),
                                         Expanded(
                                           child: Text(
-                                            metodoPago == 'bancolombia'
-                                                ? 'Pago por Bancolombia'
-                                                : metodoPago == 'nequi'
+                                            metodoPago == 'nequi'
                                                 ? 'Pago por Nequi'
                                                 : metodoPago == 'daviplata'
-                                                ? 'Pago por Daviplata'
-                                                : 'Venta fiada',
+                                                    ? 'Pago por Daviplata'
+                                                    : 'Venta fiada',
                                             style: const TextStyle(
                                               fontWeight: FontWeight.w600,
                                             ),
@@ -1501,7 +1497,6 @@ class _ConfirmarVentaDialogState extends State<ConfirmarVentaDialog> {
           runSpacing: 10,
           children: [
             _metodoPagoCard('efectivo', 'Efectivo', Icons.payments),
-            _metodoPagoCard('bancolombia', 'Bancolombia', Icons.account_balance),
             _metodoPagoCard('nequi', 'Nequi', Icons.phone_android),
             _metodoPagoCard(
               'daviplata',
