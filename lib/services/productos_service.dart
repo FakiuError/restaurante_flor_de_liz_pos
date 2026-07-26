@@ -90,6 +90,7 @@ class ProductosService {
     required String precioCompra,
     required String proveedorId,
     required String categoriaId,
+    required bool manejaEstados,
     File? imagen,
   }) async {
     final uri = Uri.parse('$_baseUrl/productos_crear.php');
@@ -104,6 +105,7 @@ class ProductosService {
       'precio_compra': precioCompra,
       'proveedor_id': proveedorId,
       'categoria_id': categoriaId,
+      'maneja_estados': manejaEstados ? '1' : '0',
     });
 
     if (imagen != null) {
@@ -137,6 +139,7 @@ class ProductosService {
     required String nombreBase,
     required String stock,
     required String proveedorId,
+    required bool manejaEstados,
   }) async {
     final uri = Uri.parse('$_baseUrl/productos_actualizar.php');
     final request = http.MultipartRequest('POST', uri);
@@ -146,6 +149,7 @@ class ProductosService {
       'nombre_base': nombreBase,
       'stock': stock,
       'proveedor_id': proveedorId,
+      'maneja_estados': manejaEstados ? '1' : '0',
     });
 
     final response = await request.send();

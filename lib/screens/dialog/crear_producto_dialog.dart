@@ -34,6 +34,7 @@ class _CrearProductoDialogState extends State<CrearProductoDialog> {
   String? _categoriaId;
   SelectedImage? _imagenSeleccionada;
   bool _guardando = false;
+  bool _manejaEstados = true;
 
   final _service = ProductosService();
 
@@ -46,6 +47,7 @@ class _CrearProductoDialogState extends State<CrearProductoDialog> {
       final p = widget.producto!;
       _nombreBaseCtrl.text = (p['nombre_base'] ?? p['nombre'] ?? '').toString();
       _proveedorId = p['proveedor']?['id']?.toString();
+      _manejaEstados = (int.tryParse((p['maneja_estados'] ?? 1).toString()) ?? 1) == 1;
     } else {
       _precioCompraCtrl.text = CurrencyUtils.formatControllerValue(0);
     }
@@ -95,6 +97,7 @@ class _CrearProductoDialogState extends State<CrearProductoDialog> {
         nombreBase: _nombreBaseCtrl.text.trim(),
         stock: widget.producto?['stock']?.toString() ?? '0',
         proveedorId: _proveedorId!,
+        manejaEstados: _manejaEstados,
       );
 
       if (!mounted) return;
@@ -117,6 +120,7 @@ class _CrearProductoDialogState extends State<CrearProductoDialog> {
       precioCompra: CurrencyUtils.toDatabaseString(_precioCompraCtrl.text),
       proveedorId: _proveedorId!,
       categoriaId: _categoriaId!,
+      manejaEstados: _manejaEstados,
       imagen: _imagenSeleccionada?.file,
     );
 
@@ -163,7 +167,7 @@ class _CrearProductoDialogState extends State<CrearProductoDialog> {
                       _section(
                         icon: Icons.inventory_2_outlined,
                         title: 'Producto base / inventario',
-                        subtitle: 'Aquí solo queda lo necesario para controlar stock y proveedor.',
+                        subtitle: 'Controla inventario, proveedor y si la presentación pasa o no por cocina.',
                         child: Column(
                           children: [
                             _input(_nombreBaseCtrl, 'Nombre base inventariable'),
@@ -174,6 +178,7 @@ class _CrearProductoDialogState extends State<CrearProductoDialog> {
                               items: {for (var p in widget.proveedores) '${p['id']}': p['razon']},
                               onChanged: (v) => setState(() => _proveedorId = v),
                             ),
+                            _selectorFlujoVenta(),
                           ],
                         ),
                       ),
@@ -308,6 +313,128 @@ class _CrearProductoDialogState extends State<CrearProductoDialog> {
           const SizedBox(height: 12),
           child,
         ],
+      ),
+    );
+  }
+
+  Widget _selectorFlujoVenta() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(bottom: 8),
+          child: Text(
+            'Flujo del producto',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+          ),
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: _opcionFlujo(
+                seleccionado: _manejaEstados,
+                icono: Icons.soup_kitchen_outlined,
+                titulo: 'Pasa por cocina',
+                descripcion: 'Inicia en preparación y cocina lo finaliza.',
+                onTap: () => setState(() => _manejaEstados = true),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _opcionFlujo(
+                seleccionado: !_manejaEstados,
+                icono: Icons.flash_on_rounded,
+                titulo: 'Venta directa',
+                descripcion: 'No pasa por cocina y queda finalizado automáticamente.',
+                onTap: () => setState(() => _manejaEstados = false),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+      ],
+    );
+  }
+
+  Widget _opcionFlujo({
+    required bool seleccionado,
+    required IconData icono,
+    required String titulo,
+    required String descripcion,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: _guardando ? null : onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: seleccionado ? _brand.withOpacity(0.08) : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: seleccionado ? _brand : Colors.grey.shade300,
+              width: seleccionado ? 1.6 : 1,
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: seleccionado ? _brand : const Color(0xFFF0ECEC),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  icono,
+                  color: seleccionado ? Colors.white : _wine,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            titulo,
+                            style: TextStyle(
+                              color: seleccionado ? _wine : Colors.black87,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          seleccionado ? Icons.check_circle : Icons.circle_outlined,
+                          color: seleccionado ? _brand : Colors.black26,
+                          size: 18,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      descripcion,
+                      style: const TextStyle(
+                        color: Colors.black54,
+                        fontSize: 11.5,
+                        height: 1.25,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

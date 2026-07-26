@@ -388,6 +388,7 @@ class _ProductosScreenState extends State<ProductosScreen> {
         //_HeaderCell('Presentación base'),
         //_HeaderCell('Precio base POS'),
         _HeaderCell('Presentaciones'),
+        _HeaderCell('Flujo'),
         _HeaderCell('Estado'),
         SizedBox(width: 174),
       ],
@@ -426,6 +427,14 @@ class _ProductosScreenState extends State<ProductosScreen> {
             //_Cell(presentacionNombre),
             //_Cell(CurrencyUtils.formatCop(presentacion['precio'] ?? 0)),
             _Cell(presentacionesCount),
+            _Cell(
+              (int.tryParse((p['maneja_estados'] ?? 1).toString()) ?? 1) == 1
+                  ? 'Cocina'
+                  : 'Venta directa',
+              color: (int.tryParse((p['maneja_estados'] ?? 1).toString()) ?? 1) == 1
+                  ? const Color(0xFF8A5A00)
+                  : const Color(0xFF0B7A53),
+            ),
             _Cell(
               activo ? 'Activo' : 'Inactivo',
               color: activo ? Colors.green : Colors.red,

@@ -48,9 +48,18 @@ class _PedidoScreenState extends State<PedidoScreen> {
     return _toInt(item["estado"], defaultValue: 2) == 3;
   }
 
+  bool _manejaEstados(Map<String, dynamic> item) {
+    return _toInt(item["maneja_estados"], defaultValue: 1) == 1;
+  }
+
+  bool _bloqueadoPorCocina(Map<String, dynamic> item) {
+    return _estaFinalizado(item) && _manejaEstados(item);
+  }
+
   String _textoEstado(Map<String, dynamic> item) {
     final estado = _toInt(item["estado"], defaultValue: 2);
 
+    if (estado == 3 && !_manejaEstados(item)) return "Finalizado · directo";
     if (estado == 3) return "Finalizado";
     if (estado == 2) return "En preparación";
 
@@ -60,6 +69,7 @@ class _PedidoScreenState extends State<PedidoScreen> {
   Color _colorEstado(Map<String, dynamic> item) {
     final estado = _toInt(item["estado"], defaultValue: 2);
 
+    if (estado == 3 && !_manejaEstados(item)) return Colors.green.shade700;
     if (estado == 3) return Colors.blueGrey;
     if (estado == 2) return Colors.orange.shade700;
 
@@ -95,6 +105,7 @@ class _PedidoScreenState extends State<PedidoScreen> {
             "cantidad": _toDouble(d["cantidad"]),
             "comentario": d["comentario"] ?? "",
             "estado": _toInt(d["estado"], defaultValue: 2),
+            "maneja_estados": _toInt(d["maneja_estados"], defaultValue: 1),
           };
         }).toList();
       }
@@ -180,14 +191,16 @@ class _PedidoScreenState extends State<PedidoScreen> {
             itemCount: carrito.length,
             itemBuilder: (context, index) {
               final item = carrito[index];
-              final bool finalizado = _estaFinalizado(item);
+              final bool bloqueadoPorCocina = _bloqueadoPorCocina(item);
               final int? idDetalle = item["idDetalle"] == null
                   ? null
                   : _toInt(item["idDetalle"]);
 
               return Card(
                 margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                color: finalizado ? Colors.grey.shade100 : Colors.white,
+                color: bloqueadoPorCocina
+                    ? Colors.grey.shade100
+                    : (!_manejaEstados(item) ? Colors.green.shade50 : Colors.white),
                 child: Padding(
                   padding: const EdgeInsets.all(8),
                   child: Column(
@@ -270,7 +283,7 @@ class _PedidoScreenState extends State<PedidoScreen> {
                         children: [
                           IconButton(
                             icon: const Icon(Icons.remove),
-                            onPressed: finalizado
+                            onPressed: bloqueadoPorCocina
                                 ? () async {
                               await _mostrarError(
                                 "No puedes disminuir un producto que ya fue finalizado por cocina.",

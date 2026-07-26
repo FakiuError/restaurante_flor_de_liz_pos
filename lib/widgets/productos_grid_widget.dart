@@ -216,6 +216,7 @@ class _ProductosGridWidgetState extends State<ProductosGridWidget>
     final imageUrl = _imageUrl(p);
     final esPlatillo = _esPlatillo(p);
     final tieneConfig = esPlatillo && _platilloTieneConfigurables(p);
+    final ventaDirecta = !esPlatillo && _toInt(p['maneja_estados'], defaultValue: 1) == 0;
 
     return _HoverWidget(
       builder: (hovering) {
@@ -286,6 +287,40 @@ class _ProductosGridWidgetState extends State<ProductosGridWidget>
                               ),
                             ),
                           ),
+                          if (ventaDirecta)
+                            Positioned(
+                              top: 8,
+                              right: 8,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.shade700,
+                                  borderRadius: BorderRadius.circular(999),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0x26000000),
+                                      blurRadius: 6,
+                                      offset: Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.flash_on_rounded, color: Colors.white, size: 11),
+                                    SizedBox(width: 3),
+                                    Text(
+                                      'Directo',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),
