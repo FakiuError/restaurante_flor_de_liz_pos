@@ -12,6 +12,7 @@ class VentasService {
     required double total,
     required String metodoPago,
     required double pagaCon,
+    List<Map<String, dynamic>> pagos = const [],
     required int idCaja,
     required int idEmpleado,
   }) async {
@@ -29,6 +30,7 @@ class VentasService {
         'total': total,
         'metodoPago': metodoPago,
         'pagaCon': pagaCon,
+        'pagos': pagos,
         'idCaja': idCaja,
         'idEmpleado': idEmpleado,
       }),

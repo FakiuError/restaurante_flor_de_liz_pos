@@ -1389,6 +1389,9 @@ class _CajasFinalizadasDialogState extends State<_CajasFinalizadasDialog> {
           },
         )
             .toList(),
+        pagos: List<Map<String, dynamic>>.from(
+          venta['pagos'] ?? const <Map<String, dynamic>>[],
+        ),
       );
 
       if (!mounted) return;
@@ -2790,6 +2793,9 @@ class _VentasCajaDialogState extends State<_VentasCajaDialog> {
               },
             )
             .toList(),
+        pagos: List<Map<String, dynamic>>.from(
+          venta['pagos'] ?? const <Map<String, dynamic>>[],
+        ),
       );
 
       if (!mounted) return;

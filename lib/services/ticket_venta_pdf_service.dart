@@ -171,7 +171,16 @@ class _TicketVentaPdfBuilder {
           pw.SizedBox(height: 3),
           _totalLinea('TOTAL', _num(venta['total']), bold: true, grande: true),
           _linea(),
-          _center('Metodo: ${_texto(venta['metodo'])}'),
+          if (_pagos(venta['pagos']).length > 1) ...[
+            _center('PAGOS', bold: true),
+            ..._pagos(venta['pagos']).map(
+              (pago) => _totalLinea(
+                _metodoLabel(_texto(pago['metodo'])),
+                _num(pago['valor']),
+              ),
+            ),
+          ] else
+            _center('Metodo: ${_texto(venta['metodo'])}'),
           pw.SizedBox(height: 8),
           _center('Gracias por tu compra!!', bold: true),
           pw.SizedBox(height: 8),
@@ -335,6 +344,27 @@ class _TicketVentaPdfBuilder {
         ],
       ),
     );
+  }
+
+  static List<Map<String, dynamic>> _pagos(dynamic value) {
+    if (value is! List) return <Map<String, dynamic>>[];
+    return value
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
+  static String _metodoLabel(String value) {
+    switch (value.toLowerCase().trim()) {
+      case 'nequi':
+        return 'Nequi';
+      case 'daviplata':
+        return 'Daviplata';
+      case 'fiado':
+        return 'Fiado';
+      default:
+        return 'Efectivo';
+    }
   }
 
   static String _texto(dynamic value) => value?.toString() ?? '';

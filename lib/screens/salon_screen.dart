@@ -853,19 +853,26 @@ class _SalonScreenState extends State<SalonScreen> {
       print("VENTA CONFIRMADA: $result");
 
       final cliente = Map<String, dynamic>.from(result['cliente']);
-      final String metodoPago = result['metodo_pago'];
+      final String metodoPago =
+          result['metodo_pago']?.toString() ?? 'efectivo';
+      final pagos = List<Map<String, dynamic>>.from(
+        result['pagos'] ?? const <Map<String, dynamic>>[],
+      );
       final double propina =
-      CurrencyUtils.parse(result['propina_valor']);
+          CurrencyUtils.parse(result['propina_valor']);
 
       final double totalFinal =
-      CurrencyUtils.parse(result['total_con_propina']) > 0 ? CurrencyUtils.parse(result['total_con_propina']) : total;
+          CurrencyUtils.parse(result['total_con_propina']) > 0
+              ? CurrencyUtils.parse(result['total_con_propina'])
+              : total;
 
       final double pagaCon =
-      CurrencyUtils.parse(result['paga_con'] ?? totalFinal);
+          CurrencyUtils.parse(result['paga_con'] ?? totalFinal);
 
-      final double cambio = metodoPago == 'efectivo'
-          ? (pagaCon - totalFinal)
-          : 0;
+      final double cambio = CurrencyUtils.parse(
+        result['cambio_total'] ??
+            (metodoPago == 'efectivo' ? (pagaCon - totalFinal) : 0),
+      );
 
       final DateTime fechaHora = DateTime.now();
 
@@ -878,6 +885,7 @@ class _SalonScreenState extends State<SalonScreen> {
         total: totalFinal,
         metodoPago: metodoPago,
         pagaCon: pagaCon,
+        pagos: pagos,
         idCaja: CajaActiva().idCaja!,
         idEmpleado: UsuarioActivo().id!,
       );
@@ -915,6 +923,7 @@ class _SalonScreenState extends State<SalonScreen> {
           propina: propina,
           total: totalFinal,
           cambio: cambio,
+          pagos: pagos,
           items: List<Map<String, dynamic>>.from(detalles),
         ),
       );

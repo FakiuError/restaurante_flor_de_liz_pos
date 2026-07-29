@@ -30,6 +30,7 @@ class EscPosService {
     required double total,
     required double cambio,
     required List<Map<String, dynamic>> items,
+    List<Map<String, dynamic>> pagos = const [],
   }) async {
     final profile = await CapabilityProfile.load();
 
@@ -223,6 +224,25 @@ class EscPosService {
       ),
     ));
 
+    if (pagos.length > 1) {
+      bytes.addAll(gen.text(
+        'PAGOS',
+        styles: const PosStyles(bold: true),
+      ));
+      for (final pago in pagos) {
+        final metodo = _labelMetodo((pago['metodo'] ?? '').toString());
+        final valor = CurrencyUtils.parse(pago['valor']);
+        bytes.addAll(gen.row([
+          PosColumn(text: metodo, width: 7),
+          PosColumn(
+            text: '\$${valor.toStringAsFixed(0)}',
+            width: 5,
+            styles: const PosStyles(align: PosAlign.right),
+          ),
+        ]));
+      }
+    }
+
     if (cambio > 0) {
       bytes.addAll(gen.text(
         'Cambio: \$${cambio.toStringAsFixed(0)}',
@@ -245,6 +265,19 @@ class EscPosService {
     bytes.addAll(gen.cut());
 
     await _print(bytes);
+  }
+
+  static String _labelMetodo(String metodo) {
+    switch (metodo.toLowerCase().trim()) {
+      case 'nequi':
+        return 'Nequi';
+      case 'daviplata':
+        return 'Daviplata';
+      case 'fiado':
+        return 'Fiado';
+      default:
+        return 'Efectivo';
+    }
   }
 
   /// 🖨️ ENVÍO A WINDOWS
