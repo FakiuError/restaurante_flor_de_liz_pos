@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:flutter/services.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
 
@@ -49,9 +50,9 @@ class _CerrarCajaDialogState extends State<CerrarCajaDialog> {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+      insetPadding: AppResponsive.dialogInset(context),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 680),
+        constraints: AppResponsive.dialogConstraints(context, maxWidth: 680),
         child: Material(
           color: Colors.white,
           borderRadius: BorderRadius.circular(24),
@@ -87,25 +88,35 @@ class _CerrarCajaDialogState extends State<CerrarCajaDialog> {
                           ),
                         ),
                         const SizedBox(height: 18),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: _moneyField(
-                                controller: _efectivoCtrl,
-                                label: 'Efectivo contado',
-                                icon: Icons.payments_rounded,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _moneyField(
-                                controller: _nequiCtrl,
-                                label: 'Saldo real Nequi',
-                                icon: Icons.phone_android_rounded,
-                              ),
-                            ),
-                          ],
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final stacked = constraints.maxWidth < 520;
+                            final fieldWidth = stacked
+                                ? constraints.maxWidth
+                                : (constraints.maxWidth - 12) / 2;
+                            return Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              children: [
+                                SizedBox(
+                                  width: fieldWidth,
+                                  child: _moneyField(
+                                    controller: _efectivoCtrl,
+                                    label: 'Efectivo contado',
+                                    icon: Icons.payments_rounded,
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: fieldWidth,
+                                  child: _moneyField(
+                                    controller: _nequiCtrl,
+                                    label: 'Saldo real Nequi',
+                                    icon: Icons.phone_android_rounded,
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                         const SizedBox(height: 12),
                         _moneyField(
@@ -237,14 +248,16 @@ class _CerrarCajaDialogState extends State<CerrarCajaDialog> {
       decoration: const BoxDecoration(
         border: Border(top: BorderSide(color: Color(0xFFF0E8E9))),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 8,
+        alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Cancelar'),
           ),
-          const SizedBox(width: 10),
           ElevatedButton.icon(
             onPressed: _confirmar,
             style: ElevatedButton.styleFrom(

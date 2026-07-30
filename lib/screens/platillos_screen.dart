@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:restaurante_flor_de_liz_pos/screens/dialog/crear_platillo_dialog.dart';
 import 'package:restaurante_flor_de_liz_pos/services/productos_service.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
@@ -71,75 +72,95 @@ class _PlatillosScreenState extends State<PlatillosScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        children: [
-          _topBar(),
-          const SizedBox(height: 18),
-          _header(),
-          const Divider(height: 1),
-          Expanded(
-            child: _cargando
-                ? const Center(child: CircularProgressIndicator())
-                : _platillos.isEmpty
-                    ? _emptyState()
-                    : ListView.separated(
-                        itemCount: _platillos.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
-                        itemBuilder: (_, i) => _row(_platillos[i]),
-                      ),
-          ),
-        ],
+    return LayoutBuilder(
+      builder: (context, constraints) => Padding(
+        padding: AppResponsive.pagePaddingFor(constraints.maxWidth),
+        child: Column(
+          children: [
+            _topBar(),
+            SizedBox(height: AppResponsive.gapFor(constraints.maxWidth)),
+            Expanded(
+              child: ResponsiveDataArea(
+                minWidth: 930,
+                header: _header(),
+                footer: const SizedBox.shrink(),
+                body: _cargando
+                    ? const Center(child: CircularProgressIndicator())
+                    : _platillos.isEmpty
+                        ? _emptyState()
+                        : ListView.separated(
+                            itemCount: _platillos.length,
+                            separatorBuilder: (_, __) => const Divider(height: 1),
+                            itemBuilder: (_, i) => _row(_platillos[i]),
+                          ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _topBar() {
-    return Row(
-      children: [
-        Expanded(
-          child: TextField(
-            controller: _buscarCtrl,
-            onChanged: (v) {
-              _buscar = v;
-              _cargar();
-            },
-            decoration: InputDecoration(
-              hintText: 'Buscar platillos...',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 700;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            SizedBox(
+              width: compact ? constraints.maxWidth : constraints.maxWidth - 390,
+              child: TextField(
+                controller: _buscarCtrl,
+                onChanged: (v) {
+                  _buscar = v;
+                  _cargar();
+                },
+                decoration: InputDecoration(
+                  hintText: 'Buscar platillos...',
+                  prefixIcon: const Icon(Icons.search),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        DropdownButton<String>(
-          value: _estado,
-          items: const [
-            DropdownMenuItem(value: '1', child: Text('Activos')),
-            DropdownMenuItem(value: '0', child: Text('Inactivos')),
-            DropdownMenuItem(value: '', child: Text('Todos')),
+            SizedBox(
+              width: 130,
+              child: DropdownButtonFormField<String>(
+                value: _estado,
+                isExpanded: true,
+                decoration: const InputDecoration(isDense: true, border: UnderlineInputBorder()),
+                items: const [
+                  DropdownMenuItem(value: '1', child: Text('Activos')),
+                  DropdownMenuItem(value: '0', child: Text('Inactivos')),
+                  DropdownMenuItem(value: '', child: Text('Todos')),
+                ],
+                onChanged: (v) {
+                  _estado = v ?? '1';
+                  _cargar();
+                },
+              ),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _brand,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: () => _abrirFormulario(),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Nuevo platillo'),
+            ),
           ],
-          onChanged: (v) {
-            _estado = v ?? '1';
-            _cargar();
-          },
-        ),
-        const SizedBox(width: 12),
-        ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: _brand,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          onPressed: () => _abrirFormulario(),
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Nuevo platillo'),
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -201,11 +222,12 @@ class _PlatillosScreenState extends State<PlatillosScreen> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
+        insetPadding: AppResponsive.dialogInset(context),
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Text(p['nombre']?.toString() ?? 'Platillo'),
-        content: SizedBox(
-          width: 520,
+        content: ConstrainedBox(
+          constraints: AppResponsive.dialogConstraints(context, maxWidth: 520),
           child: grupos.isEmpty
               ? const Text('Este platillo no tiene espacios configurados.')
               : Column(

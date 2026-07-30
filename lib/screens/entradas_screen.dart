@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:restaurante_flor_de_liz_pos/core/caja_activa.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:restaurante_flor_de_liz_pos/core/usuario_activo.dart';
 import 'package:restaurante_flor_de_liz_pos/services/entradas_service.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
@@ -197,8 +198,9 @@ class _EntradasScreenState extends State<EntradasScreen> {
             Expanded(child: Text(title)),
           ],
         ),
-        content: SizedBox(
-          width: 470,
+        insetPadding: AppResponsive.dialogInset(context),
+        content: ConstrainedBox(
+          constraints: AppResponsive.dialogConstraints(context, maxWidth: 470),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -370,33 +372,75 @@ class _EntradasScreenState extends State<EntradasScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: _page,
-      padding: const EdgeInsets.all(26),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildHeader(),
-          const SizedBox(height: 18),
-          _buildSummary(),
-          const SizedBox(height: 18),
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(flex: 7, child: _buildListPanel()),
-                const SizedBox(width: 18),
-                Expanded(flex: 5, child: _buildDetailPanel()),
-              ],
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 980;
+        final gap = AppResponsive.gapFor(constraints.maxWidth);
+        final listPanel = _buildListPanel();
+        final detailPanel = _buildDetailPanel();
+
+        return Container(
+          color: _page,
+          padding: AppResponsive.pagePaddingFor(constraints.maxWidth),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeader(compact: compact),
+              SizedBox(height: gap),
+              _buildSummary(),
+              SizedBox(height: gap),
+              Expanded(
+                child: compact
+                    ? DefaultTabController(
+                        length: 2,
+                        child: Column(
+                          children: [
+                            Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: const Color(0xFFEDE3E3)),
+                              ),
+                              child: const TabBar(
+                                labelColor: _brand,
+                                unselectedLabelColor: Colors.black54,
+                                indicatorColor: _brand,
+                                tabs: [
+                                  Tab(icon: Icon(Icons.list_alt_rounded), text: 'Entradas'),
+                                  Tab(icon: Icon(Icons.receipt_long_rounded), text: 'Detalle'),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Expanded(
+                              child: TabBarView(
+                                children: [listPanel, detailPanel],
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(flex: 7, child: listPanel),
+                          SizedBox(width: gap),
+                          Expanded(flex: 5, child: detailPanel),
+                        ],
+                      ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildHeader() {
-    return Row(
+  Widget _buildHeader({required bool compact}) {
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Container(
           width: 48,
@@ -408,8 +452,9 @@ class _EntradasScreenState extends State<EntradasScreen> {
           child: const Icon(Icons.move_to_inbox_rounded, color: _brand),
         ),
         const SizedBox(width: 13),
-        const Expanded(
-          child: Column(
+        SizedBox(
+          width: compact ? 300 : 520,
+          child: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
@@ -449,52 +494,56 @@ class _EntradasScreenState extends State<EntradasScreen> {
   }
 
   Widget _buildSummary() {
-    return Row(
-      children: [
-        Expanded(
-          child: _SummaryCard(
-            icon: Icons.inventory_2_outlined,
-            label: 'Recepciones pendientes',
-            value: _asInt(_summary['recepcion_pendiente']).toString(),
-            accent: Colors.orange,
-            selected: _receiptFilter == 2 && _paymentFilter == 0,
-            onTap: () => _applySummaryFilter(receipt: 2, payment: 0),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _SummaryCard(
-            icon: Icons.schedule_rounded,
-            label: 'Pagos pendientes',
-            value: _asInt(_summary['pago_pendiente']).toString(),
-            accent: Colors.deepPurple,
-            selected: _receiptFilter == 0 && _paymentFilter == 2,
-            onTap: () => _applySummaryFilter(receipt: 0, payment: 2),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _SummaryCard(
-            icon: Icons.task_alt_rounded,
-            label: 'Recibidas',
-            value: _asInt(_summary['recibidas']).toString(),
-            accent: Colors.green,
-            selected: _receiptFilter == 1 && _paymentFilter == 0,
-            onTap: () => _applySummaryFilter(receipt: 1, payment: 0),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _SummaryCard(
-            icon: Icons.keyboard_return_rounded,
-            label: 'Devueltas',
-            value: _asInt(_summary['devueltas']).toString(),
-            accent: Colors.redAccent,
-            selected: _receiptFilter == 3 && _paymentFilter == 0,
-            onTap: () => _applySummaryFilter(receipt: 3, payment: 0),
-          ),
-        ),
-      ],
+    final cards = <Widget>[
+      _SummaryCard(
+        icon: Icons.inventory_2_outlined,
+        label: 'Recepciones pendientes',
+        value: _asInt(_summary['recepcion_pendiente']).toString(),
+        accent: Colors.orange,
+        selected: _receiptFilter == 2 && _paymentFilter == 0,
+        onTap: () => _applySummaryFilter(receipt: 2, payment: 0),
+      ),
+      _SummaryCard(
+        icon: Icons.schedule_rounded,
+        label: 'Pagos pendientes',
+        value: _asInt(_summary['pago_pendiente']).toString(),
+        accent: Colors.deepPurple,
+        selected: _receiptFilter == 0 && _paymentFilter == 2,
+        onTap: () => _applySummaryFilter(receipt: 0, payment: 2),
+      ),
+      _SummaryCard(
+        icon: Icons.task_alt_rounded,
+        label: 'Recibidas',
+        value: _asInt(_summary['recibidas']).toString(),
+        accent: Colors.green,
+        selected: _receiptFilter == 1 && _paymentFilter == 0,
+        onTap: () => _applySummaryFilter(receipt: 1, payment: 0),
+      ),
+      _SummaryCard(
+        icon: Icons.keyboard_return_rounded,
+        label: 'Devueltas',
+        value: _asInt(_summary['devueltas']).toString(),
+        accent: Colors.redAccent,
+        selected: _receiptFilter == 3 && _paymentFilter == 0,
+        onTap: () => _applySummaryFilter(receipt: 3, payment: 0),
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1050
+            ? 4
+            : constraints.maxWidth >= 560
+                ? 2
+                : 1;
+        const spacing = 12.0;
+        final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: cards.map((card) => SizedBox(width: width, child: card)).toList(),
+        );
+      },
     );
   }
 
@@ -505,67 +554,78 @@ class _EntradasScreenState extends State<EntradasScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: _onSearchChanged,
-                    decoration: InputDecoration(
-                      hintText: 'Buscar por número, proveedor u observación...',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      filled: true,
-                      fillColor: _page,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide.none,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final narrow = constraints.maxWidth < 620;
+                final searchWidth = narrow
+                    ? constraints.maxWidth
+                    : constraints.maxWidth - 340;
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    SizedBox(
+                      width: searchWidth,
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: _onSearchChanged,
+                        decoration: InputDecoration(
+                          hintText: 'Buscar por número, proveedor u observación...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          filled: true,
+                          fillColor: _page,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                SizedBox(
-                  width: 160,
-                  child: DropdownButtonFormField<int>(
-                    value: _receiptFilter,
-                    decoration: _filterDecoration('Recepción'),
-                    items: const [
-                      DropdownMenuItem(value: 0, child: Text('Todas')),
-                      DropdownMenuItem(value: 1, child: Text('Recibido')),
-                      DropdownMenuItem(value: 2, child: Text('Pendiente')),
-                      DropdownMenuItem(value: 3, child: Text('Devuelto')),
-                    ],
-                    onChanged: (value) {
-                      setState(() {
-                        _receiptFilter = value ?? 0;
-                        _pageNumber = 1;
-                      });
-                      _loadEntries(preserveSelection: false);
-                    },
-                  ),
-                ),
-                const SizedBox(width: 10),
-                SizedBox(
-                  width: 160,
-                  child: DropdownButtonFormField<int>(
-                    value: _paymentFilter,
-                    decoration: _filterDecoration('Pago'),
-                    items: const [
-                      DropdownMenuItem(value: 0, child: Text('Todos')),
-                      DropdownMenuItem(value: 1, child: Text('Pagado')),
-                      DropdownMenuItem(value: 2, child: Text('Pendiente')),
-                      DropdownMenuItem(value: 3, child: Text('Reembolsado')),
-                    ],
-                    onChanged: (value) {
-                      setState(() {
-                        _paymentFilter = value ?? 0;
-                        _pageNumber = 1;
-                      });
-                      _loadEntries(preserveSelection: false);
-                    },
-                  ),
-                ),
-              ],
+                    SizedBox(
+                      width: 160,
+                      child: DropdownButtonFormField<int>(
+                        value: _receiptFilter,
+                        isExpanded: true,
+                        decoration: _filterDecoration('Recepción'),
+                        items: const [
+                          DropdownMenuItem(value: 0, child: Text('Todas')),
+                          DropdownMenuItem(value: 1, child: Text('Recibido')),
+                          DropdownMenuItem(value: 2, child: Text('Pendiente')),
+                          DropdownMenuItem(value: 3, child: Text('Devuelto')),
+                        ],
+                        onChanged: (value) {
+                          setState(() {
+                            _receiptFilter = value ?? 0;
+                            _pageNumber = 1;
+                          });
+                          _loadEntries(preserveSelection: false);
+                        },
+                      ),
+                    ),
+                    SizedBox(
+                      width: 160,
+                      child: DropdownButtonFormField<int>(
+                        value: _paymentFilter,
+                        isExpanded: true,
+                        decoration: _filterDecoration('Pago'),
+                        items: const [
+                          DropdownMenuItem(value: 0, child: Text('Todos')),
+                          DropdownMenuItem(value: 1, child: Text('Pagado')),
+                          DropdownMenuItem(value: 2, child: Text('Pendiente')),
+                          DropdownMenuItem(value: 3, child: Text('Reembolsado')),
+                        ],
+                        onChanged: (value) {
+                          setState(() {
+                            _paymentFilter = value ?? 0;
+                            _pageNumber = 1;
+                          });
+                          _loadEntries(preserveSelection: false);
+                        },
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
           const Divider(height: 1),
@@ -587,13 +647,16 @@ class _EntradasScreenState extends State<EntradasScreen> {
           const Divider(height: 1),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Row(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.end,
               children: [
                 Text(
                   '$_total entradas',
                   style: const TextStyle(color: Colors.black54, fontWeight: FontWeight.w600),
                 ),
-                const Spacer(),
                 IconButton(
                   tooltip: 'Página anterior',
                   onPressed: _pageNumber > 1
@@ -686,14 +749,15 @@ class _EntradasScreenState extends State<EntradasScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                   ),
                   const SizedBox(height: 7),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    alignment: WrapAlignment.end,
                     children: [
                       _StatusPill(
                         label: _receiptLabel(receipt),
                         color: _receiptColor(receipt),
                       ),
-                      const SizedBox(width: 6),
                       _StatusPill(
                         label: _paymentLabel(payment),
                         color: _paymentColor(payment),
@@ -793,10 +857,17 @@ class _EntradasScreenState extends State<EntradasScreen> {
       children: [
         const Text('Estado de la entrada', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _StateInfoCard(
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final stacked = constraints.maxWidth < 470;
+            final cardWidth = stacked ? constraints.maxWidth : (constraints.maxWidth - 10) / 2;
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                SizedBox(
+                  width: cardWidth,
+                  child: _StateInfoCard(
                 icon: Icons.inventory_2_outlined,
                 title: 'Recepción',
                 value: _receiptLabel(receipt),
@@ -807,10 +878,10 @@ class _EntradasScreenState extends State<EntradasScreen> {
                         ? _formatDate(entry['fecha_devolucion'])
                         : 'Sin movimiento',
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _StateInfoCard(
+                ),
+                SizedBox(
+                  width: cardWidth,
+                  child: _StateInfoCard(
                 icon: Icons.payments_outlined,
                 title: 'Pago',
                 value: _paymentLabel(payment),
@@ -821,8 +892,10 @@ class _EntradasScreenState extends State<EntradasScreen> {
                         ? _formatDate(entry['fecha_reembolso'])
                         : 'Sin movimiento',
               ),
-            ),
-          ],
+                ),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 12),
         _InfoLine(label: 'Creada por', value: (entry['empleado'] ?? 'Sin información').toString()),
@@ -992,7 +1065,11 @@ class _EntradasScreenState extends State<EntradasScreen> {
 
     return Padding(
       padding: const EdgeInsets.all(14),
-      child: Row(
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.end,
         children: [
           if (_updating) ...[
             const SizedBox(
@@ -1002,10 +1079,8 @@ class _EntradasScreenState extends State<EntradasScreen> {
             ),
             const SizedBox(width: 10),
             const Text('Actualizando...'),
-            const Spacer(),
-          ] else
-            const Spacer(),
-          ...buttons.expand((button) => [button, const SizedBox(width: 8)]),
+          ],
+          ...buttons,
         ],
       ),
     );
@@ -1162,12 +1237,14 @@ class _EntryPaymentDialogState extends State<_EntryPaymentDialog> {
   Widget build(BuildContext context) {
     const brand = Color(0xFFE4002B);
     return Dialog(
+      insetPadding: AppResponsive.dialogInset(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        constraints: AppResponsive.dialogConstraints(context, maxWidth: 520),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
             Container(
               padding: const EdgeInsets.all(20),
               decoration: const BoxDecoration(
@@ -1258,37 +1335,51 @@ class _EntryPaymentDialogState extends State<_EntryPaymentDialog> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.pop(context),
-                          style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
-                          child: const Text('Cancelar'),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final cancel = OutlinedButton(
+                        onPressed: () => Navigator.pop(context),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.pop(context, {
-                            'metodo': _method,
-                            'esCaja': _affectsCash,
-                            'observacion': _observationController.text.trim(),
-                          }),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: brand,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                          ),
-                          child: Text(widget.refund ? 'Confirmar reembolso' : 'Confirmar pago'),
+                        child: const Text('Cancelar'),
+                      );
+                      final confirm = ElevatedButton(
+                        onPressed: () => Navigator.pop(context, {
+                          'metodo': _method,
+                          'esCaja': _affectsCash,
+                          'observacion': _observationController.text.trim(),
+                        }),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: brand,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
-                      ),
-                    ],
+                        child: Text(
+                          widget.refund ? 'Confirmar reembolso' : 'Confirmar pago',
+                        ),
+                      );
+
+                      if (constraints.maxWidth < 390) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [confirm, const SizedBox(height: 8), cancel],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(child: cancel),
+                          const SizedBox(width: 10),
+                          Expanded(child: confirm),
+                        ],
+                      );
+                    },
                   ),
                 ],
               ),
             ),
           ],
+          ),
         ),
       ),
     );

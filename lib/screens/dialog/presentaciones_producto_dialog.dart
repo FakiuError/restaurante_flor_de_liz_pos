@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:restaurante_flor_de_liz_pos/services/productos_service.dart';
@@ -80,10 +81,10 @@ class _PresentacionesProductoDialogState extends State<PresentacionesProductoDia
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.white,
-      insetPadding: const EdgeInsets.all(22),
+      insetPadding: AppResponsive.dialogInset(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 980, minWidth: 760, maxHeight: 720),
+        constraints: AppResponsive.dialogConstraints(context, maxWidth: 980),
         child: Padding(
           padding: const EdgeInsets.all(22),
           child: Column(
@@ -93,8 +94,11 @@ class _PresentacionesProductoDialogState extends State<PresentacionesProductoDia
               const SizedBox(height: 16),
               _productoResumen(),
               const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                spacing: 12,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
                 children: [
                   const Text(
                     'Presentaciones de venta y consumo',
@@ -504,10 +508,10 @@ class _PresentacionFormDialogState extends State<_PresentacionFormDialog> {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.white,
-      insetPadding: const EdgeInsets.all(24),
+      insetPadding: AppResponsive.dialogInset(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760, minWidth: 680, maxHeight: 720),
+        constraints: AppResponsive.dialogConstraints(context, maxWidth: 760),
         child: Padding(
           padding: const EdgeInsets.all(22),
           child: Column(
@@ -536,20 +540,14 @@ class _PresentacionFormDialogState extends State<_PresentacionFormDialog> {
                 child: SingleChildScrollView(
                   child: Column(
                     children: [
-                      Row(
-                        children: [
-                          Expanded(child: _input(_codigoCtrl, 'Código')),
-                          const SizedBox(width: 12),
-                          Expanded(flex: 2, child: _input(_nombreCtrl, 'Nombre de la presentación')),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          Expanded(child: _input(_precioCtrl, 'Precio venta', money: true)),
-                          const SizedBox(width: 12),
-                          Expanded(child: _input(_precioCompraCtrl, 'Costo estimado', money: true)),
-                        ],
-                      ),
+                      _responsiveFields([
+                        _input(_codigoCtrl, 'Código'),
+                        _input(_nombreCtrl, 'Nombre de la presentación'),
+                      ], flexes: const [1, 2]),
+                      _responsiveFields([
+                        _input(_precioCtrl, 'Precio venta', money: true),
+                        _input(_precioCompraCtrl, 'Costo estimado', money: true),
+                      ]),
                       _dropdownCategorias(),
                       PresentationImagePickerCard(
                         selectedFile: _imagenSeleccionada?.file,
@@ -593,67 +591,91 @@ class _PresentacionFormDialogState extends State<_PresentacionFormDialog> {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: CheckboxListTile(
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final tiles = <Widget>[
+                            CheckboxListTile(
                               contentPadding: EdgeInsets.zero,
                               value: _visiblePos,
                               onChanged: (v) => setState(() => _visiblePos = v ?? true),
                               title: const Text('Visible en POS'),
                               controlAffinity: ListTileControlAffinity.leading,
                             ),
-                          ),
-                          Expanded(
-                            child: CheckboxListTile(
+                            CheckboxListTile(
                               contentPadding: EdgeInsets.zero,
                               value: _activo,
                               onChanged: (v) => setState(() => _activo = v ?? true),
                               title: const Text('Activa'),
                               controlAffinity: ListTileControlAffinity.leading,
                             ),
-                          ),
-                          Expanded(
-                            child: CheckboxListTile(
+                            CheckboxListTile(
                               contentPadding: EdgeInsets.zero,
                               value: _esDefault,
                               onChanged: (v) => setState(() => _esDefault = v ?? false),
                               title: const Text('Presentación base'),
                               controlAffinity: ListTileControlAffinity.leading,
                             ),
-                          ),
-                        ],
+                          ];
+                          if (constraints.maxWidth < 560) {
+                            return Column(children: tiles);
+                          }
+                          return Row(children: tiles.map((e) => Expanded(child: e)).toList());
+                        },
                       ),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _guardando ? null : () => Navigator.pop(context, false),
-                      child: const Text('Cancelar'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: _brand, foregroundColor: Colors.white),
-                      onPressed: _guardando ? null : _guardar,
-                      icon: _guardando
-                          ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Icon(Icons.save_outlined, size: 18),
-                      label: Text(_guardando ? 'Guardando...' : 'Guardar presentación'),
-                    ),
-                  ),
-                ],
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final cancel = OutlinedButton(
+                    onPressed: _guardando ? null : () => Navigator.pop(context, false),
+                    child: const Text('Cancelar'),
+                  );
+                  final save = ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(backgroundColor: _brand, foregroundColor: Colors.white),
+                    onPressed: _guardando ? null : _guardar,
+                    icon: _guardando
+                        ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : const Icon(Icons.save_outlined, size: 18),
+                    label: Text(_guardando ? 'Guardando...' : 'Guardar presentación'),
+                  );
+                  return constraints.maxWidth < 430
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [save, const SizedBox(height: 8), cancel],
+                        )
+                      : Row(
+                          children: [
+                            Expanded(child: cancel),
+                            const SizedBox(width: 10),
+                            Expanded(child: save),
+                          ],
+                        );
+                },
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _responsiveFields(List<Widget> fields, {List<int>? flexes}) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 540) return Column(children: fields);
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < fields.length; i++) ...[
+              Expanded(flex: flexes != null ? flexes[i] : 1, child: fields[i]),
+              if (i < fields.length - 1) const SizedBox(width: 12),
+            ],
+          ],
+        );
+      },
     );
   }
 
@@ -698,62 +720,84 @@ class _PresentacionFormDialogState extends State<_PresentacionFormDialog> {
     final selectedId = int.tryParse(item['id_producto']?.toString() ?? '');
     final productoSeleccionado = _buscarProductoPorId(selectedId);
 
+    Widget productPicker() => InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () async {
+        final seleccionado = await _seleccionarProductoInventario(selectedId);
+        if (seleccionado != null) {
+          setState(() => item['id_producto'] = seleccionado['id']);
+        }
+      },
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: 'Producto inventariable',
+          filled: true,
+          fillColor: Colors.white,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          suffixIcon: const Icon(Icons.search_rounded),
+        ),
+        child: Text(
+          productoSeleccionado?['nombre']?.toString() ?? 'Seleccionar producto',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: productoSeleccionado == null ? Colors.black45 : Colors.black87,
+            fontWeight: productoSeleccionado == null ? FontWeight.normal : FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+
+    Widget quantityField() => TextFormField(
+      initialValue: _formatCantidad(item['cantidad_producto']),
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]'))],
+      decoration: InputDecoration(
+        labelText: 'Cantidad',
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      onChanged: (v) => item['cantidad_producto'] = v,
+    );
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 3,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () async {
-                final seleccionado = await _seleccionarProductoInventario(selectedId);
-                if (seleccionado != null) {
-                  setState(() => item['id_producto'] = seleccionado['id']);
-                }
-              },
-              child: InputDecorator(
-                decoration: InputDecoration(
-                  labelText: 'Producto inventariable',
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  suffixIcon: const Icon(Icons.search_rounded),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 520) {
+            return Column(
+              children: [
+                productPicker(),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(child: quantityField()),
+                    const SizedBox(width: 6),
+                    IconButton(
+                      tooltip: 'Quitar consumo',
+                      onPressed: () => _quitarConsumo(index),
+                      icon: const Icon(Icons.delete_outline, color: Colors.red),
+                    ),
+                  ],
                 ),
-                child: Text(
-                  productoSeleccionado?['nombre']?.toString() ?? 'Seleccionar producto',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: productoSeleccionado == null ? Colors.black45 : Colors.black87,
-                    fontWeight: productoSeleccionado == null ? FontWeight.normal : FontWeight.w600,
-                  ),
-                ),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(flex: 3, child: productPicker()),
+              const SizedBox(width: 10),
+              Expanded(child: quantityField()),
+              const SizedBox(width: 6),
+              IconButton(
+                tooltip: 'Quitar consumo',
+                onPressed: () => _quitarConsumo(index),
+                icon: const Icon(Icons.delete_outline, color: Colors.red),
               ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextFormField(
-              initialValue: _formatCantidad(item['cantidad_producto']),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]'))],
-              decoration: InputDecoration(
-                labelText: 'Cantidad',
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              onChanged: (v) => item['cantidad_producto'] = v,
-            ),
-          ),
-          const SizedBox(width: 6),
-          IconButton(
-            tooltip: 'Quitar consumo',
-            onPressed: () => _quitarConsumo(index),
-            icon: const Icon(Icons.delete_outline, color: Colors.red),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -820,9 +864,10 @@ class _ProductoInventarioPickerDialogState extends State<_ProductoInventarioPick
 
     return Dialog(
       backgroundColor: Colors.white,
+      insetPadding: AppResponsive.dialogInset(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760, maxHeight: 680),
+        constraints: AppResponsive.dialogConstraints(context, maxWidth: 760),
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(

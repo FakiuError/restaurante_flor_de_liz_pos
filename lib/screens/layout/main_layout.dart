@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:restaurante_flor_de_liz_pos/core/caja_activa.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:restaurante_flor_de_liz_pos/core/usuario_activo.dart';
 import 'package:restaurante_flor_de_liz_pos/services/cajas_services.dart';
 
@@ -148,44 +149,56 @@ class _MainLayoutState extends State<MainLayout> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _pageBg,
-      body: Column(
-        children: [
-          CustomTopBar(
-            sectionTitle: _mapSectionTitle(_currentSection),
-            userName: widget.nombreUsuario,
-            onMenuTap: () {
-              setState(() => _sidebarCollapsed = !_sidebarCollapsed);
-            },
-          ),
-          Expanded(
-            child: Row(
-              children: [
-                Sidebar(
-                  collapsed: _sidebarCollapsed,
-                  selectedKey: _currentSection,
-                  rol: widget.rol,
-                  onToggle: () {
-                    setState(() => _sidebarCollapsed = !_sidebarCollapsed);
-                  },
-                  onSelect: _selectSection,
-                ),
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 180),
-                    child: KeyedSubtree(
-                      key: ValueKey(
-                        _loadingCashContext
-                            ? 'cash_context_loading'
-                            : _currentSection,
-                      ),
-                      child: _buildContent(),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          // El escalado de Windows reduce el ancho lógico disponible incluso
+          // en monitores grandes. Contraer automáticamente el menú evita que
+          // el contenido central pierda botones o columnas.
+          final autoCollapsed = constraints.maxWidth < AppResponsive.large;
+          final effectiveCollapsed = _sidebarCollapsed || autoCollapsed;
+
+          return Column(
+            children: [
+              CustomTopBar(
+                sectionTitle: _mapSectionTitle(_currentSection),
+                userName: widget.nombreUsuario,
+                onMenuTap: () {
+                  setState(() => _sidebarCollapsed = !_sidebarCollapsed);
+                },
+              ),
+              Expanded(
+                child: Row(
+                  children: [
+                    Sidebar(
+                      collapsed: effectiveCollapsed,
+                      selectedKey: _currentSection,
+                      rol: widget.rol,
+                      onToggle: () {
+                        setState(() => _sidebarCollapsed = !_sidebarCollapsed);
+                      },
+                      onSelect: _selectSection,
                     ),
-                  ),
+                    Expanded(
+                      child: ClipRect(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 180),
+                          child: KeyedSubtree(
+                            key: ValueKey(
+                              _loadingCashContext
+                                  ? 'cash_context_loading'
+                                  : _currentSection,
+                            ),
+                            child: _buildContent(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }

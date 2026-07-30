@@ -4,6 +4,7 @@ import 'package:restaurante_flor_de_liz_pos/services/cajas_services.dart';
 import 'package:restaurante_flor_de_liz_pos/screens/dialog/crear_caja_dialog.dart';
 import 'package:restaurante_flor_de_liz_pos/screens/dialog/cerrar_caja_dialog.dart';
 import 'package:restaurante_flor_de_liz_pos/core/caja_activa.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:restaurante_flor_de_liz_pos/screens/dialog/nuevo_gasto_dialog.dart';
 import 'package:restaurante_flor_de_liz_pos/core/usuario_activo.dart';
 import 'package:open_filex/open_filex.dart';
@@ -366,7 +367,7 @@ class _CajasScreenState extends State<CajasScreen> {
     }
 
     entry = OverlayEntry(
-      builder: (_) => Positioned(
+      builder: (overlayContext) => Positioned(
         right: 24,
         bottom: 24,
         child: TweenAnimationBuilder<double>(
@@ -383,7 +384,11 @@ class _CajasScreenState extends State<CajasScreen> {
           child: Material(
             color: Colors.transparent,
             child: Container(
-              constraints: const BoxConstraints(minWidth: 310, maxWidth: 390),
+              width: AppResponsive.clampDouble(
+                MediaQuery.sizeOf(overlayContext).width - 48,
+                260,
+                390,
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -642,22 +647,24 @@ class _CajasScreenState extends State<CajasScreen> {
 
     return Stack(
       children: [
-        Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(),
-              const SizedBox(height: 20),
-              _buildCajaActiva(),
-              const SizedBox(height: 24),
-              const Text(
-                'Cajas abiertas',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 12),
-              Expanded(child: _buildListadoCajas()),
-            ],
+        LayoutBuilder(
+          builder: (context, constraints) => Padding(
+            padding: AppResponsive.pagePaddingFor(constraints.maxWidth),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildHeader(),
+                const SizedBox(height: 20),
+                _buildCajaActiva(),
+                const SizedBox(height: 24),
+                const Text(
+                  'Cajas abiertas',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 12),
+                Expanded(child: _buildListadoCajas()),
+              ],
+            ),
           ),
         ),
 
@@ -830,16 +837,20 @@ class _CajasScreenState extends State<CajasScreen> {
 
   // ───────────────── HEADER ─────────────────
   Widget _buildHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Wrap(
+      spacing: 12,
+      runSpacing: 10,
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         const Text(
           'Gestión de cajas',
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
 
-        // 👉 BOTONES AGRUPADOS A LA DERECHA
-        Row(
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
           children: [
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
@@ -861,8 +872,6 @@ class _CajasScreenState extends State<CajasScreen> {
               label: Text(_cerrandoCaja ? 'Cerrando...' : 'Cerrar Caja'),
               onPressed: _cerrandoCaja ? null : _cerrarCajaConReporte,
             ),
-
-            const SizedBox(width: 15), // 👈 espacio entre botones
 
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
@@ -928,59 +937,62 @@ class _CajasScreenState extends State<CajasScreen> {
           ),
         ],
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _info('Empleado', c['empleado']),
-                _info('Fecha apertura', c['fecha_apertura']),
-                const SizedBox(height: 12),
-                if (_esAdministrador) ...[
-                  _info('Base', c['saldo_base'], esMoneda: true),
-                  _info('Efectivo', c['efectivo'], esMoneda: true),
-                  _info('Nequi', c['nequi'], esMoneda: true),
-                  _info('Daviplata', c['daviplata'], esMoneda: true),
-                ] else
-                  Container(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    padding: const EdgeInsets.all(15),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8F4F4),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFEADFE1)),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.visibility_off_rounded, color: Color(0xFFDD0330)),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Los saldos de la caja permanecen protegidos. '
-                            'Podrás registrar gastos y realizar el arqueo al finalizar el turno.',
-                            style: TextStyle(
-                              color: Color(0xFF5E565B),
-                              height: 1.35,
-                              fontWeight: FontWeight.w600,
-                            ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 760;
+          final infoPanel = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _info('Empleado', c['empleado']),
+              _info('Fecha apertura', c['fecha_apertura']),
+              const SizedBox(height: 12),
+              if (_esAdministrador) ...[
+                _info('Base', c['saldo_base'], esMoneda: true),
+                _info('Efectivo', c['efectivo'], esMoneda: true),
+                _info('Nequi', c['nequi'], esMoneda: true),
+                _info('Daviplata', c['daviplata'], esMoneda: true),
+              ] else
+                Container(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  padding: const EdgeInsets.all(15),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8F4F4),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFEADFE1)),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(
+                        Icons.visibility_off_rounded,
+                        color: Color(0xFFDD0330),
+                      ),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Los saldos de la caja permanecen protegidos. '
+                          'Podrás registrar gastos y realizar el arqueo al finalizar el turno.',
+                          style: TextStyle(
+                            color: Color(0xFF5E565B),
+                            height: 1.35,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 20),
-          Column(
+                ),
+            ],
+          );
+
+          final actionsPanel = Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Image.asset(
-                'assets/img/punto-de-venta.png',
-                height: 110,
-              ),
-              const SizedBox(height: 12),
+              if (!compact)
+                Image.asset(
+                  'assets/img/punto-de-venta.png',
+                  height: 96,
+                ),
+              if (!compact) const SizedBox(height: 12),
               Wrap(
                 spacing: 12,
                 runSpacing: 10,
@@ -998,10 +1010,7 @@ class _CajasScreenState extends State<CajasScreen> {
                         barrierDismissible: false,
                         builder: (_) => const NuevoGastoDialog(),
                       );
-
-                      if (creado == true) {
-                        await _cargarCajas();
-                      }
+                      if (creado == true) await _cargarCajas();
                     },
                     child: const Text('Nuevo gasto'),
                   ),
@@ -1036,8 +1045,31 @@ class _CajasScreenState extends State<CajasScreen> {
                 ],
               ),
             ],
-          ),
-        ],
+          );
+
+          if (compact) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                infoPanel,
+                const SizedBox(height: 16),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: actionsPanel,
+                ),
+              ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(child: infoPanel),
+              const SizedBox(width: 20),
+              actionsPanel,
+            ],
+          );
+        },
       ),
     );
   }
@@ -1048,95 +1080,105 @@ class _CajasScreenState extends State<CajasScreen> {
       return const Center(child: Text('No hay cajas abiertas'));
     }
 
-    return GridView.builder(
-      itemCount: _cajasAbiertas.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 5,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 1.35,
-      ),
-      itemBuilder: (_, i) {
-        final c = _cajasAbiertas[i];
-        final selected = _cajaSeleccionada?['id'] == c['id'];
-        final activa = CajaActiva().caja?['id'] == c['id'];
-
-        return InkWell(
-          onTap: () {
-            setState(() {
-              _cajaSeleccionada = c;
-            });
-          },
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: activa
-                  ? Colors.green.withOpacity(0.12) // 👈 ACTIVA
-                  : selected
-                  ? const Color(0xFFdd0330).withOpacity(0.15)
-                  : Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: activa
-                    ? Colors.green // 👈 BORDE ACTIVA
-                    : selected
-                    ? const Color(0xFFdd0330)
-                    : Colors.grey.shade300,
-                width: activa ? 2 : 1,
-              ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.point_of_sale,
-                  size: 28,
-                  color: activa ? Colors.green : Colors.black87,
-                ),
-
-                // 🔹 BADGE ACTIVA
-                if (activa)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 4),
-                    child: Text(
-                      'ACTIVA',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.green,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
-
-                const SizedBox(height: 6),
-
-                Text(
-                  c['empleado'],
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  c['fecha_apertura'],
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: Colors.black54,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = AppResponsive.gridColumns(
+          constraints.maxWidth,
+          minItemWidth: 210,
+          minColumns: 1,
+          maxColumns: 5,
+          spacing: 12,
+        );
+        return GridView.builder(
+          itemCount: _cajasAbiertas.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: columns == 1 ? 2.6 : 1.35,
           ),
+          itemBuilder: (_, i) {
+            final c = _cajasAbiertas[i];
+            final selected = _cajaSeleccionada?['id'] == c['id'];
+            final activa = CajaActiva().caja?['id'] == c['id'];
+
+            return InkWell(
+              onTap: () {
+                setState(() {
+                  _cajaSeleccionada = c;
+                });
+              },
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: activa
+                      ? Colors.green.withOpacity(0.12)
+                      : selected
+                          ? const Color(0xFFdd0330).withOpacity(0.15)
+                          : Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: activa
+                        ? Colors.green
+                        : selected
+                            ? const Color(0xFFdd0330)
+                            : Colors.grey.shade300,
+                    width: activa ? 2 : 1,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.point_of_sale,
+                      size: 28,
+                      color: activa ? Colors.green : Colors.black87,
+                    ),
+                    if (activa)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 4),
+                        child: Text(
+                          'ACTIVA',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.green,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 6),
+                    Text(
+                      c['empleado'],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      c['fecha_apertura'],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Colors.black54,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         );
       },
     );
   }
 
-  // ───────────────── HELPERS ─────────────────
   Widget _info(String label, dynamic value, {bool esMoneda = false}) {
     final texto = esMoneda ? _moneda(value) : (value?.toString() ?? '');
 
@@ -1448,44 +1490,72 @@ class _CajasFinalizadasDialogState extends State<_CajasFinalizadasDialog> {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.white,
-      insetPadding: const EdgeInsets.all(22),
+      insetPadding: AppResponsive.dialogInset(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.96,
-          maxHeight: MediaQuery.of(context).size.height * 0.90,
-          minWidth: 1120,
-          minHeight: 650,
+        constraints: AppResponsive.dialogConstraints(
+          context,
+          maxWidth: 1500,
+          maxHeightFactor: 0.94,
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(),
-              const SizedBox(height: 16),
-              const Divider(height: 1),
-              const SizedBox(height: 16),
-              Expanded(
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 405,
-                      child: _buildListadoCajas(),
-                    ),
-                    const SizedBox(width: 18),
-                    Expanded(child: _buildPanelDerecho()),
-                  ],
-                ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 850;
+            final padding = compact ? 12.0 : 22.0;
+            final list = _buildListadoCajas();
+            final detail = _buildPanelDerecho();
+
+            return Padding(
+              padding: EdgeInsets.all(padding),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(compact: compact),
+                  const SizedBox(height: 12),
+                  const Divider(height: 1),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: compact
+                        ? DefaultTabController(
+                            length: 2,
+                            child: Column(
+                              children: [
+                                const TabBar(
+                                  isScrollable: true,
+                                  labelColor: Color(0xFFdd0330),
+                                  unselectedLabelColor: Colors.black54,
+                                  indicatorColor: Color(0xFFdd0330),
+                                  tabs: [
+                                    Tab(icon: Icon(Icons.view_list_rounded), text: 'Cajas'),
+                                    Tab(icon: Icon(Icons.analytics_outlined), text: 'Detalle'),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Expanded(child: TabBarView(children: [list, detail])),
+                              ],
+                            ),
+                          )
+                        : Row(
+                            children: [
+                              SizedBox(
+                                width: constraints.maxWidth < 1180 ? 330 : 405,
+                                child: list,
+                              ),
+                              const SizedBox(width: 18),
+                              Expanded(child: detail),
+                            ],
+                          ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader({required bool compact}) {
     return Row(
       children: [
         Container(
@@ -1514,21 +1584,23 @@ class _CajasFinalizadasDialogState extends State<_CajasFinalizadasDialog> {
             ],
           ),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            color: const Color(0xFFdd0330).withOpacity(0.10),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Text(
-            'Cajas cerradas: ${widget.cajas.length}',
-            style: const TextStyle(
-              color: Color(0xFFdd0330),
-              fontWeight: FontWeight.bold,
+        if (!compact) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFdd0330).withOpacity(0.10),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              'Cajas cerradas: ${widget.cajas.length}',
+              style: const TextStyle(
+                color: Color(0xFFdd0330),
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
-        ),
-        const SizedBox(width: 12),
+          const SizedBox(width: 12),
+        ],
         IconButton(
           tooltip: 'Cerrar',
           onPressed: () => Navigator.pop(context),
@@ -2834,50 +2906,66 @@ class _VentasCajaDialogState extends State<_VentasCajaDialog> {
 
     return Dialog(
       backgroundColor: Colors.white,
-      insetPadding: const EdgeInsets.all(28),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-      ),
+      insetPadding: AppResponsive.dialogInset(context),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.92,
-          maxHeight: MediaQuery.of(context).size.height * 0.86,
-          minWidth: 900,
-          minHeight: 560,
+        constraints: AppResponsive.dialogConstraints(
+          context,
+          maxWidth: 1380,
+          maxHeightFactor: 0.92,
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(
-                context: context,
-                fechaApertura: fechaApertura,
-                observacion: observacion,
-                empleado: empleado,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 820;
+            final sales = _buildVentas();
+            final detail = _buildDetalleVenta();
+            return Padding(
+              padding: EdgeInsets.all(compact ? 12 : 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(
+                    context: context,
+                    fechaApertura: fechaApertura,
+                    observacion: observacion,
+                    empleado: empleado,
+                  ),
+                  const SizedBox(height: 12),
+                  const Divider(height: 1),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: compact
+                        ? DefaultTabController(
+                            length: 2,
+                            child: Column(
+                              children: [
+                                const TabBar(
+                                  isScrollable: true,
+                                  labelColor: Color(0xFFdd0330),
+                                  unselectedLabelColor: Colors.black54,
+                                  indicatorColor: Color(0xFFdd0330),
+                                  tabs: [
+                                    Tab(icon: Icon(Icons.receipt_long_outlined), text: 'Ventas'),
+                                    Tab(icon: Icon(Icons.info_outline_rounded), text: 'Detalle'),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Expanded(child: TabBarView(children: [sales, detail])),
+                              ],
+                            ),
+                          )
+                        : Row(
+                            children: [
+                              Expanded(flex: 6, child: sales),
+                              const SizedBox(width: 18),
+                              Expanded(flex: 4, child: detail),
+                            ],
+                          ),
+                  ),
+                ],
               ),
-
-              const SizedBox(height: 16),
-              const Divider(height: 1),
-              const SizedBox(height: 16),
-
-              Expanded(
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 6,
-                      child: _buildVentas(),
-                    ),
-                    const SizedBox(width: 18),
-                    Expanded(
-                      flex: 4,
-                      child: _buildDetalleVenta(),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
@@ -3512,48 +3600,66 @@ class _GastosCajaDialogState extends State<_GastosCajaDialog> {
 
     return Dialog(
       backgroundColor: Colors.white,
-      insetPadding: const EdgeInsets.all(28),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-      ),
+      insetPadding: AppResponsive.dialogInset(context),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.92,
-          maxHeight: MediaQuery.of(context).size.height * 0.86,
-          minWidth: 900,
-          minHeight: 560,
+        constraints: AppResponsive.dialogConstraints(
+          context,
+          maxWidth: 1380,
+          maxHeightFactor: 0.92,
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(
-                context: context,
-                fechaApertura: fechaApertura,
-                observacion: observacion,
-                empleado: empleado,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 820;
+            final list = _buildListadoGastos();
+            final detail = _buildDetalleGasto();
+            return Padding(
+              padding: EdgeInsets.all(compact ? 12 : 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(
+                    context: context,
+                    fechaApertura: fechaApertura,
+                    observacion: observacion,
+                    empleado: empleado,
+                  ),
+                  const SizedBox(height: 12),
+                  const Divider(height: 1),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: compact
+                        ? DefaultTabController(
+                            length: 2,
+                            child: Column(
+                              children: [
+                                const TabBar(
+                                  isScrollable: true,
+                                  labelColor: Color(0xFFdd0330),
+                                  unselectedLabelColor: Colors.black54,
+                                  indicatorColor: Color(0xFFdd0330),
+                                  tabs: [
+                                    Tab(icon: Icon(Icons.payments_outlined), text: 'Gastos'),
+                                    Tab(icon: Icon(Icons.info_outline_rounded), text: 'Detalle'),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Expanded(child: TabBarView(children: [list, detail])),
+                              ],
+                            ),
+                          )
+                        : Row(
+                            children: [
+                              Expanded(flex: 6, child: list),
+                              const SizedBox(width: 18),
+                              Expanded(flex: 4, child: detail),
+                            ],
+                          ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-              const Divider(height: 1),
-              const SizedBox(height: 16),
-              Expanded(
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 6,
-                      child: _buildListadoGastos(),
-                    ),
-                    const SizedBox(width: 18),
-                    Expanded(
-                      flex: 4,
-                      child: _buildDetalleGasto(),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

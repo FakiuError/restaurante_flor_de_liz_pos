@@ -145,19 +145,22 @@ class _LoginScreenState extends State<LoginScreen>
               ),
 
               /// LOGIN
-              Center(
-                child: FadeTransition(
-                  opacity: _fadeAnim,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: width * 0.5 > 420 ? 420 : width * 0.9,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
+              SafeArea(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(18, 56, 18, 24),
+                    child: FadeTransition(
+                      opacity: _fadeAnim,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: width * 0.5 > 420 ? 420 : width * 0.9,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
                         Image.asset(
                           'assets/img/logo.png',
-                          height: 150,
+                          height: MediaQuery.sizeOf(context).height < 650 ? 100 : 150,
                         ),
 
                         const SizedBox(height: 24),
@@ -218,7 +221,9 @@ class _LoginScreenState extends State<LoginScreen>
                             ),
                           ),
                         ),
-                      ],
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),

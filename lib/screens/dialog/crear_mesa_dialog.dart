@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:restaurante_flor_de_liz_pos/services/mesas_service.dart';
 
 class CrearMesaDialog extends StatefulWidget {
@@ -70,9 +71,11 @@ class _CrearMesaDialogState extends State<CrearMesaDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
+      insetPadding: AppResponsive.dialogInset(context),
       title: Text(_esEdicion ? 'Editar mesa' : 'Crear mesa'),
-      content: SizedBox(
-        width: 420,
+      content: ConstrainedBox(
+        constraints: AppResponsive.dialogConstraints(context, maxWidth: 420.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

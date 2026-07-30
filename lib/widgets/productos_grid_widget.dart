@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/image_url_utils.dart';
 
 class ProductosGridWidget extends StatefulWidget {
@@ -388,44 +389,64 @@ class _ProductosGridWidgetState extends State<ProductosGridWidget>
             ),
           ),
           Expanded(
-            child: loading
-                ? GridView.builder(
-                    padding: const EdgeInsets.all(10),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 5,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
-                      childAspectRatio: 0.85,
-                    ),
-                    itemCount: 10,
-                    itemBuilder: (_, __) => skeletonCard(),
-                  )
-                : productos.isEmpty
-                    ? const Center(child: Text('No hay presentaciones o platillos disponibles'))
-                    : GridView.builder(
-                        controller: scrollController,
-                        padding: const EdgeInsets.all(10),
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 5,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 10,
-                          childAspectRatio: 0.85,
-                        ),
-                        itemCount: productos.length,
-                        itemBuilder: (context, index) {
-                          final p = productos[index];
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = AppResponsive.gridColumns(
+                  constraints.maxWidth,
+                  minItemWidth: constraints.maxWidth < 700 ? 132 : 148,
+                  minColumns: 2,
+                  maxColumns: 6,
+                  spacing: 10,
+                );
+                final aspect = columns >= 5
+                    ? 0.82
+                    : columns == 4
+                        ? 0.86
+                        : columns == 3
+                            ? 0.92
+                            : 1.0;
+                final delegate = SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  childAspectRatio: aspect,
+                );
 
-                          return AnimatedOpacity(
-                            opacity: 1,
-                            duration: Duration(milliseconds: 200 + (index * 10)),
-                            child: productoCard(p),
-                          );
-                        },
-                      ),
+                if (loading) {
+                  return GridView.builder(
+                    padding: const EdgeInsets.all(10),
+                    gridDelegate: delegate,
+                    itemCount: columns * 2,
+                    itemBuilder: (_, __) => skeletonCard(),
+                  );
+                }
+
+                if (productos.isEmpty) {
+                  return const Center(
+                    child: Text('No hay presentaciones o platillos disponibles'),
+                  );
+                }
+
+                return GridView.builder(
+                  controller: scrollController,
+                  padding: const EdgeInsets.all(10),
+                  gridDelegate: delegate,
+                  itemCount: productos.length,
+                  itemBuilder: (context, index) {
+                    final p = productos[index];
+                    return AnimatedOpacity(
+                      opacity: 1,
+                      duration: Duration(milliseconds: 200 + (index * 10)),
+                      child: productoCard(p),
+                    );
+                  },
+                );
+              },
+            ),
           ),
           Container(
-            height: 70,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            height: 64,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               itemCount: categorias.length + 1,
@@ -435,7 +456,7 @@ class _ProductosGridWidgetState extends State<ProductosGridWidget>
                 final selected = categoriaSeleccionada == c['id'].toString();
 
                 return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 11),
                   child: ChoiceChip(
                     label: Text(c['nombre'].toString()),
                     selected: selected,
@@ -629,10 +650,10 @@ class _ConfigurarPlatilloDialogState extends State<_ConfigurarPlatilloDialog> {
 
     return Dialog(
       backgroundColor: Colors.white,
-      insetPadding: const EdgeInsets.all(24),
+      insetPadding: AppResponsive.dialogInset(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1040, maxHeight: 760),
+        constraints: AppResponsive.dialogConstraints(context, maxWidth: 1040),
         child: Padding(
           padding: const EdgeInsets.all(22),
           child: Column(
@@ -712,17 +733,26 @@ class _ConfigurarPlatilloDialogState extends State<_ConfigurarPlatilloDialog> {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 4,
-                              crossAxisSpacing: 10,
-                              mainAxisSpacing: 10,
-                              childAspectRatio: 1.28,
-                            ),
-                            itemCount: opciones.length,
-                            itemBuilder: (_, i) {
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final columns = AppResponsive.gridColumns(
+                                constraints.maxWidth,
+                                minItemWidth: 210,
+                                minColumns: 1,
+                                maxColumns: 4,
+                                spacing: 10,
+                              );
+                              return GridView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: columns,
+                                  crossAxisSpacing: 10,
+                                  mainAxisSpacing: 10,
+                                  childAspectRatio: columns == 1 ? 2.9 : 1.28,
+                                ),
+                                itemCount: opciones.length,
+                                itemBuilder: (_, i) {
                               final opcion = opciones[i];
                               final selected = _isSelected(_toInt(grupo['id']), opcion);
                               final imageUrl = _imageUrl(opcion);
@@ -797,6 +827,8 @@ class _ConfigurarPlatilloDialogState extends State<_ConfigurarPlatilloDialog> {
                                     ],
                                   ),
                                 ),
+                              );
+                                },
                               );
                             },
                           ),

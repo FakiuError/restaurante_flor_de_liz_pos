@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:restaurante_flor_de_liz_pos/services/clientes_service.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
 
@@ -87,9 +88,11 @@ class _CrearClienteDialogState extends State<CrearClienteDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
+      insetPadding: AppResponsive.dialogInset(context),
       title: Text(_esEdicion ? 'Editar cliente' : 'Crear cliente'),
-      content: SizedBox(
-        width: 420,
+      content: ConstrainedBox(
+        constraints: AppResponsive.dialogConstraints(context, maxWidth: 420.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

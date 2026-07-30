@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:restaurante_flor_de_liz_pos/services/cajas_services.dart';
 import 'package:restaurante_flor_de_liz_pos/core/usuario_activo.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
@@ -61,13 +62,15 @@ class _CrearCajaDialogState extends State<CrearCajaDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
+      insetPadding: AppResponsive.dialogInset(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: const Text(
         'Nueva caja',
         style: TextStyle(fontWeight: FontWeight.w800),
       ),
-      content: SizedBox(
-        width: 430,
+      content: ConstrainedBox(
+        constraints: AppResponsive.dialogConstraints(context, maxWidth: 430.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

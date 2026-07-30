@@ -10,7 +10,7 @@ void main() async {
   WindowOptions windowOptions = const WindowOptions(
     titleBarStyle: TitleBarStyle.hidden,
     center: true,
-    minimumSize: Size(1024, 700),
+    minimumSize: Size(680, 500),
   );
 
   windowManager.waitUntilReadyToShow(windowOptions, () async {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:restaurante_flor_de_liz_pos/services/productos_service.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/image_selection_utils.dart';
@@ -144,13 +145,12 @@ class _CrearProductoDialogState extends State<CrearProductoDialog> {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.white,
-      insetPadding: const EdgeInsets.all(24),
+      insetPadding: AppResponsive.dialogInset(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: ConstrainedBox(
-        constraints: BoxConstraints(
+        constraints: AppResponsive.dialogConstraints(
+          context,
           maxWidth: _esEdicion ? 520 : 760,
-          minWidth: _esEdicion ? 480 : 680,
-          maxHeight: 720,
         ),
         child: Padding(
           padding: const EdgeInsets.all(22),
@@ -190,20 +190,14 @@ class _CrearProductoDialogState extends State<CrearProductoDialog> {
                           subtitle: 'Esta presentación sí maneja código, nombre para venta, precio, categoría POS e imagen.',
                           child: Column(
                             children: [
-                              Row(
-                                children: [
-                                  Expanded(child: _input(_codigoPresentacionCtrl, 'Código presentación')),
-                                  const SizedBox(width: 12),
-                                  Expanded(flex: 2, child: _input(_nombrePresentacionCtrl, 'Nombre presentación')),
-                                ],
-                              ),
-                              Row(
-                                children: [
-                                  Expanded(child: _input(_precioCtrl, 'Precio venta', keyboard: TextInputType.number, money: true)),
-                                  const SizedBox(width: 12),
-                                  Expanded(child: _input(_precioCompraCtrl, 'Costo estimado', keyboard: TextInputType.number, money: true)),
-                                ],
-                              ),
+                              _responsiveFields([
+                                _input(_codigoPresentacionCtrl, 'Código presentación'),
+                                _input(_nombrePresentacionCtrl, 'Nombre presentación'),
+                              ], flexes: const [1, 2]),
+                              _responsiveFields([
+                                _input(_precioCtrl, 'Precio venta', keyboard: TextInputType.number, money: true),
+                                _input(_precioCompraCtrl, 'Costo estimado', keyboard: TextInputType.number, money: true),
+                              ]),
                               _dropdown(
                                 value: _categoriaId,
                                 hint: 'Categoría POS',
@@ -230,32 +224,63 @@ class _CrearProductoDialogState extends State<CrearProductoDialog> {
                 ),
               ),
               const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _guardando ? null : () => Navigator.pop(context),
-                      style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
-                      child: const Text('Cancelar'),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 430;
+                  final cancel = OutlinedButton(
+                    onPressed: _guardando ? null : () => Navigator.pop(context),
+                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                    child: const Text('Cancelar'),
+                  );
+                  final save = ElevatedButton.icon(
+                    onPressed: _guardando ? null : _guardar,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _brand,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _guardando ? null : _guardar,
-                      style: ElevatedButton.styleFrom(backgroundColor: _brand, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
-                      icon: _guardando
-                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Icon(Icons.save_outlined, size: 18),
-                      label: Text(_guardando ? 'Guardando...' : (_esEdicion ? 'Guardar cambios' : 'Crear producto')),
-                    ),
-                  ),
-                ],
+                    icon: _guardando
+                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : const Icon(Icons.save_outlined, size: 18),
+                    label: Text(_guardando ? 'Guardando...' : (_esEdicion ? 'Guardar cambios' : 'Crear producto')),
+                  );
+                  return compact
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [save, const SizedBox(height: 8), cancel],
+                        )
+                      : Row(
+                          children: [
+                            Expanded(child: cancel),
+                            const SizedBox(width: 10),
+                            Expanded(child: save),
+                          ],
+                        );
+                },
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _responsiveFields(List<Widget> fields, {List<int>? flexes}) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 540) {
+          return Column(children: fields);
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < fields.length; i++) ...[
+              Expanded(flex: flexes != null ? flexes[i] : 1, child: fields[i]),
+              if (i < fields.length - 1) const SizedBox(width: 12),
+            ],
+          ],
+        );
+      },
     );
   }
 
@@ -328,28 +353,33 @@ class _CrearProductoDialogState extends State<CrearProductoDialog> {
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
           ),
         ),
-        Row(
-          children: [
-            Expanded(
-              child: _opcionFlujo(
-                seleccionado: _manejaEstados,
-                icono: Icons.soup_kitchen_outlined,
-                titulo: 'Pasa por cocina',
-                descripcion: 'Inicia en preparación y cocina lo finaliza.',
-                onTap: () => setState(() => _manejaEstados = true),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _opcionFlujo(
-                seleccionado: !_manejaEstados,
-                icono: Icons.flash_on_rounded,
-                titulo: 'Venta directa',
-                descripcion: 'No pasa por cocina y queda finalizado automáticamente.',
-                onTap: () => setState(() => _manejaEstados = false),
-              ),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final stacked = constraints.maxWidth < 540;
+            final kitchen = _opcionFlujo(
+              seleccionado: _manejaEstados,
+              icono: Icons.soup_kitchen_outlined,
+              titulo: 'Pasa por cocina',
+              descripcion: 'Inicia en preparación y cocina lo finaliza.',
+              onTap: () => setState(() => _manejaEstados = true),
+            );
+            final direct = _opcionFlujo(
+              seleccionado: !_manejaEstados,
+              icono: Icons.flash_on_rounded,
+              titulo: 'Venta directa',
+              descripcion: 'No pasa por cocina y queda finalizado automáticamente.',
+              onTap: () => setState(() => _manejaEstados = false),
+            );
+            return stacked
+                ? Column(children: [kitchen, const SizedBox(height: 10), direct])
+                : Row(
+                    children: [
+                      Expanded(child: kitchen),
+                      const SizedBox(width: 10),
+                      Expanded(child: direct),
+                    ],
+                  );
+          },
         ),
         const SizedBox(height: 12),
       ],

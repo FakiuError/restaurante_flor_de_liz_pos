@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:restaurante_flor_de_liz_pos/services/gastos_service.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
 
@@ -32,13 +33,14 @@ class _NuevoGastoDialogState extends State<NuevoGastoDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      insetPadding: AppResponsive.dialogInset(context),
       title: const Text(
         'Nuevo gasto',
         style: TextStyle(fontWeight: FontWeight.bold),
       ),
       content: SingleChildScrollView(
-        child: SizedBox(
-          width: 420,
+        child: ConstrainedBox(
+          constraints: AppResponsive.dialogConstraints(context, maxWidth: 420),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

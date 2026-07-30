@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:flutter/services.dart';
 import 'package:restaurante_flor_de_liz_pos/services/clientes_service.dart';
 import 'package:restaurante_flor_de_liz_pos/screens/dialog/crear_cliente_dialog.dart';
@@ -168,101 +169,108 @@ class _ClientesScreenState extends State<ClientesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildTopBar(),
-          const SizedBox(height: 20),
-          _buildTableHeader(),
-          const Divider(height: 1),
-          Expanded(child: _buildClientes()),
-          const Divider(height: 1),
-          _buildPaginationBar(),
-        ],
+    return LayoutBuilder(
+      builder: (context, constraints) => Padding(
+        padding: AppResponsive.pagePaddingFor(constraints.maxWidth),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildTopBar(),
+            SizedBox(height: AppResponsive.gapFor(constraints.maxWidth)),
+            Expanded(
+              child: ResponsiveDataArea(
+                minWidth: 1120,
+                header: _buildTableHeader(),
+                body: _buildClientes(),
+                footer: _buildPaginationBar(),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   // ───────────────── TOP BAR ─────────────────
   Widget _buildTopBar() {
-    return Row(
-      children: [
-        Expanded(
-          child: TextField(
-            controller: _buscarCtrl,
-            onChanged: (v) {
-              _buscar = v;
-              _paginaActual = 1;
-              _cargarClientes();
-            },
-            decoration: InputDecoration(
-              hintText: 'Buscar cliente...',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 720;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            SizedBox(
+              width: compact ? constraints.maxWidth : constraints.maxWidth - 380,
+              child: TextField(
+                controller: _buscarCtrl,
+                onChanged: (v) {
+                  _buscar = v;
+                  _paginaActual = 1;
+                  _cargarClientes();
+                },
+                decoration: InputDecoration(
+                  hintText: 'Buscar cliente...',
+                  prefixIcon: const Icon(Icons.search),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-
-        const SizedBox(width: 12),
-
-        DropdownButton<String>(
-          value: _estado,
-          items: const [
-            DropdownMenuItem(value: '1', child: Text('Activos')),
-            DropdownMenuItem(value: '0', child: Text('Eliminados')),
+            SizedBox(
+              width: 130,
+              child: DropdownButtonFormField<String>(
+                value: _estado,
+                isExpanded: true,
+                decoration: const InputDecoration(isDense: true, border: UnderlineInputBorder()),
+                items: const [
+                  DropdownMenuItem(value: '1', child: Text('Activos')),
+                  DropdownMenuItem(value: '0', child: Text('Eliminados')),
+                ],
+                onChanged: (v) {
+                  setState(() {
+                    _estado = v!;
+                    _paginaActual = 1;
+                  });
+                  _cargarClientes();
+                },
+              ),
+            ),
+            IconButton(
+              tooltip: 'Cambiar orden',
+              icon: Icon(
+                _direccion == 'ASC' ? Icons.arrow_upward : Icons.arrow_downward,
+                color: _direccion == 'ASC' ? Colors.red : Colors.green,
+              ),
+              onPressed: () {
+                setState(() => _direccion = _direccion == 'ASC' ? 'DESC' : 'ASC');
+                _cargarClientes();
+              },
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFdd0330),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              ),
+              icon: const Icon(Icons.add),
+              label: const Text('Nuevo cliente'),
+              onPressed: () async {
+                final creado = await showDialog(
+                  context: context,
+                  builder: (_) => const CrearClienteDialog(),
+                );
+                if (creado == true) _cargarClientes();
+              },
+            ),
           ],
-          onChanged: (v) {
-            setState(() {
-              _estado = v!;
-              _paginaActual = 1;
-            });
-            _cargarClientes();
-          },
-        ),
-
-        const SizedBox(width: 12),
-
-        IconButton(
-          icon: Icon(
-            _direccion == 'ASC' ? Icons.arrow_upward : Icons.arrow_downward,
-            color: _direccion == 'ASC' ? Colors.red : Colors.green,
-          ),
-          onPressed: () {
-            setState(() {
-              _direccion = _direccion == 'ASC' ? 'DESC' : 'ASC';
-            });
-            _cargarClientes();
-          },
-        ),
-
-        /// ➕ NUEVO
-        ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFdd0330),
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          ),
-          icon: const Icon(Icons.add),
-          label: const Text('Nuevo cliente'),
-          onPressed: () async {
-            final creado = await showDialog(
-              context: context,
-              builder: (_) => const CrearClienteDialog(),
-            );
-
-            if (creado == true) {
-              _cargarClientes();
-            }
-          },
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -461,6 +469,7 @@ class _DialogoAbonoState extends State<_DialogoAbono> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      insetPadding: AppResponsive.dialogInset(context),
       title: Text("Abono - ${widget.cliente['nombre']}"),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -662,14 +671,12 @@ class _DialogoReporteState extends State<_DialogoReporte> {
           }),
         },
         child: Dialog(
-          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          insetPadding: AppResponsive.dialogInset(context),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: 360,
-            ),
+            constraints: AppResponsive.dialogConstraints(context, maxWidth: 360),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -703,8 +710,10 @@ class _DialogoReporteState extends State<_DialogoReporte> {
                   const SizedBox(height: 12),
 
                   /// RANGOS RÁPIDOS
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
                     children: [
                       _chip("Hoy", 'hoy'),
                       _chip("Semana", 'semana'),
@@ -715,24 +724,28 @@ class _DialogoReporteState extends State<_DialogoReporte> {
                   const SizedBox(height: 12),
 
                   /// FECHAS
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _fechaField(
-                          "Inicio",
-                          _formatFecha(desde),
-                              () => _pickFecha(true),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _fechaField(
-                          "Fin",
-                          _formatFecha(hasta),
-                              () => _pickFecha(false),
-                        ),
-                      ),
-                    ],
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final start = _fechaField(
+                        "Inicio",
+                        _formatFecha(desde),
+                        () => _pickFecha(true),
+                      );
+                      final end = _fechaField(
+                        "Fin",
+                        _formatFecha(hasta),
+                        () => _pickFecha(false),
+                      );
+                      return constraints.maxWidth < 300
+                          ? Column(children: [start, const SizedBox(height: 8), end])
+                          : Row(
+                              children: [
+                                Expanded(child: start),
+                                const SizedBox(width: 8),
+                                Expanded(child: end),
+                              ],
+                            );
+                    },
                   ),
 
                   const SizedBox(height: 16),

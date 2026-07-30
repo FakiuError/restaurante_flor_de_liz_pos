@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:flutter/services.dart';
 import 'package:restaurante_flor_de_liz_pos/services/productos_service.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
@@ -205,10 +206,10 @@ class _CrearPlatilloDialogState extends State<CrearPlatilloDialog> {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.white,
-      insetPadding: const EdgeInsets.all(22),
+      insetPadding: AppResponsive.dialogInset(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1040, minWidth: 860, maxHeight: 760),
+        constraints: AppResponsive.dialogConstraints(context, maxWidth: 1040),
         child: Padding(
           padding: const EdgeInsets.all(22),
           child: Column(
@@ -227,12 +228,19 @@ class _CrearPlatilloDialogState extends State<CrearPlatilloDialog> {
                             const SizedBox(height: 16),
                             _explicacion(),
                             const SizedBox(height: 16),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 10,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              alignment: WrapAlignment.spaceBetween,
                               children: [
-                                const Text('Espacios y opciones del platillo', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                                const Text(
+                                  'Espacios y opciones del platillo',
+                                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                                ),
                                 Wrap(
                                   spacing: 8,
+                                  runSpacing: 8,
                                   children: [
                                     OutlinedButton.icon(
                                       onPressed: () => _agregarGrupo(tipo: 'fijo', nombre: 'Componente fijo'),
@@ -256,31 +264,38 @@ class _CrearPlatilloDialogState extends State<CrearPlatilloDialog> {
                       ),
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _guardando ? null : () => Navigator.pop(context, false),
-                      style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
-                      child: const Text('Cancelar'),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final cancel = OutlinedButton(
+                    onPressed: _guardando ? null : () => Navigator.pop(context, false),
+                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                    child: const Text('Cancelar'),
+                  );
+                  final save = ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _brand,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _brand,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                      onPressed: _guardando ? null : _guardar,
-                      icon: _guardando
-                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Icon(Icons.save_outlined),
-                      label: Text(_guardando ? 'Guardando...' : (widget.platillo == null ? 'Guardar platillo' : 'Guardar cambios')),
-                    ),
-                  ),
-                ],
+                    onPressed: _guardando ? null : _guardar,
+                    icon: _guardando
+                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : const Icon(Icons.save_outlined),
+                    label: Text(_guardando ? 'Guardando...' : (widget.platillo == null ? 'Guardar platillo' : 'Guardar cambios')),
+                  );
+                  return constraints.maxWidth < 440
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [save, const SizedBox(height: 8), cancel],
+                        )
+                      : Row(
+                          children: [
+                            Expanded(child: cancel),
+                            const SizedBox(width: 10),
+                            Expanded(child: save),
+                          ],
+                        );
+                },
               ),
             ],
           ),
@@ -330,24 +345,16 @@ class _CrearPlatilloDialogState extends State<CrearPlatilloDialog> {
       ),
       child: Column(
         children: [
-          Row(
-            children: [
-              Expanded(child: _input(_codigoCtrl, 'Código')),
-              const SizedBox(width: 12),
-              Expanded(flex: 2, child: _input(_nombreCtrl, 'Nombre del platillo')),
-              const SizedBox(width: 12),
-              Expanded(child: _input(_precioCtrl, 'Precio base', money: true)),
-            ],
-          ),
-          Row(
-            children: [
-              Expanded(flex: 2, child: _dropdownCategoria()),
-              const SizedBox(width: 12),
-              Expanded(child: _switchCard('Visible en POS', _visiblePos, (v) => setState(() => _visiblePos = v))),
-              const SizedBox(width: 12),
-              Expanded(child: _switchCard('Activo', _activo, (v) => setState(() => _activo = v))),
-            ],
-          ),
+          _responsiveFields([
+            _input(_codigoCtrl, 'Código'),
+            _input(_nombreCtrl, 'Nombre del platillo'),
+            _input(_precioCtrl, 'Precio base', money: true),
+          ], flexes: const [1, 2, 1]),
+          _responsiveFields([
+            _dropdownCategoria(),
+            _switchCard('Visible en POS', _visiblePos, (v) => setState(() => _visiblePos = v)),
+            _switchCard('Activo', _activo, (v) => setState(() => _activo = v)),
+          ], flexes: const [2, 1, 1]),
           TextField(
             controller: _descripcionCtrl,
             maxLines: 2,
@@ -360,6 +367,23 @@ class _CrearPlatilloDialogState extends State<CrearPlatilloDialog> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _responsiveFields(List<Widget> fields, {List<int>? flexes}) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 650) return Column(children: fields);
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < fields.length; i++) ...[
+              Expanded(flex: flexes != null ? flexes[i] : 1, child: fields[i]),
+              if (i < fields.length - 1) const SizedBox(width: 12),
+            ],
+          ],
+        );
+      },
     );
   }
 
@@ -391,6 +415,51 @@ class _CrearPlatilloDialogState extends State<CrearPlatilloDialog> {
     final grupo = _grupos[index];
     final fijo = grupo.tipo == 'fijo';
 
+    Widget nameField() => TextField(
+      controller: grupo.nombreCtrl,
+      decoration: InputDecoration(
+        labelText: fijo ? 'Nombre del componente fijo' : 'Nombre del espacio de opciones',
+        hintText: fijo ? 'Ej: Arroz incluido' : 'Ej: Proteína, bebida, acompañamiento',
+        filled: true,
+        fillColor: Colors.grey.shade50,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+
+    Widget typeField() => DropdownButtonFormField<String>(
+      value: grupo.tipo,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: 'Tipo',
+        filled: true,
+        fillColor: Colors.grey.shade50,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      items: const [
+        DropdownMenuItem(value: 'fijo', child: Text('Fijo')),
+        DropdownMenuItem(value: 'opciones', child: Text('Opciones')),
+      ],
+      onChanged: (v) => setState(() {
+        grupo.tipo = v ?? 'opciones';
+        if (grupo.tipo == 'fijo' && grupo.opciones.length > 1) {
+          grupo.opciones.removeRange(1, grupo.opciones.length);
+        }
+      }),
+    );
+
+    Widget maxField() => TextFormField(
+      initialValue: grupo.maxSeleccion.toString(),
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      decoration: InputDecoration(
+        labelText: 'Máx.',
+        filled: true,
+        fillColor: Colors.grey.shade50,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      onChanged: (v) => grupo.maxSeleccion = int.tryParse(v) ?? 1,
+    );
+
     return Container(
       margin: const EdgeInsets.only(bottom: 13),
       padding: const EdgeInsets.all(14),
@@ -402,76 +471,58 @@ class _CrearPlatilloDialogState extends State<CrearPlatilloDialog> {
       ),
       child: Column(
         children: [
-          Row(
-            children: [
-              Container(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 720;
+              final icon = Container(
                 width: 36,
                 height: 36,
-                decoration: BoxDecoration(color: (fijo ? _brand : _wine).withOpacity(0.10), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(
+                  color: (fijo ? _brand : _wine).withOpacity(0.10),
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: Icon(fijo ? Icons.lock_outline : Icons.tune_rounded, size: 18, color: fijo ? _brand : _wine),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 3,
-                child: TextField(
-                  controller: grupo.nombreCtrl,
-                  decoration: InputDecoration(
-                    labelText: fijo ? 'Nombre del componente fijo' : 'Nombre del espacio de opciones',
-                    hintText: fijo ? 'Ej: Arroz incluido' : 'Ej: Proteína, bebida, acompañamiento',
-                    filled: true,
-                    fillColor: Colors.grey.shade50,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              SizedBox(
-                width: 150,
-                child: DropdownButtonFormField<String>(
-                  value: grupo.tipo,
-                  decoration: InputDecoration(
-                    labelText: 'Tipo',
-                    filled: true,
-                    fillColor: Colors.grey.shade50,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: 'fijo', child: Text('Fijo')),
-                    DropdownMenuItem(value: 'opciones', child: Text('Opciones')),
-                  ],
-                  onChanged: (v) => setState(() {
-                    grupo.tipo = v ?? 'opciones';
-                    if (grupo.tipo == 'fijo' && grupo.opciones.length > 1) {
-                      grupo.opciones.removeRange(1, grupo.opciones.length);
-                    }
-                  }),
-                ),
-              ),
-              if (!fijo) ...[
-                const SizedBox(width: 10),
-                SizedBox(
-                  width: 112,
-                  child: TextFormField(
-                    initialValue: grupo.maxSeleccion.toString(),
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: InputDecoration(
-                      labelText: 'Máx.',
-                      filled: true,
-                      fillColor: Colors.grey.shade50,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    onChanged: (v) => grupo.maxSeleccion = int.tryParse(v) ?? 1,
-                  ),
-                ),
-              ],
-              const SizedBox(width: 6),
-              IconButton(
+              );
+              final remove = IconButton(
                 tooltip: 'Quitar espacio',
                 onPressed: () => _quitarGrupo(index),
                 icon: const Icon(Icons.delete_outline, color: Colors.red),
-              ),
-            ],
+              );
+              if (compact) {
+                return Column(
+                  children: [
+                    Row(children: [icon, const SizedBox(width: 10), Expanded(child: nameField()), remove]),
+                    const SizedBox(height: 10),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: typeField()),
+                        if (!fijo) ...[
+                          const SizedBox(width: 10),
+                          SizedBox(width: 100, child: maxField()),
+                        ],
+                      ],
+                    ),
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  icon,
+                  const SizedBox(width: 10),
+                  Expanded(flex: 3, child: nameField()),
+                  const SizedBox(width: 10),
+                  SizedBox(width: 150, child: typeField()),
+                  if (!fijo) ...[
+                    const SizedBox(width: 10),
+                    SizedBox(width: 112, child: maxField()),
+                  ],
+                  const SizedBox(width: 6),
+                  remove,
+                ],
+              );
+            },
           ),
           if (!fijo)
             Align(
@@ -507,77 +558,96 @@ class _CrearPlatilloDialogState extends State<CrearPlatilloDialog> {
     final fijo = grupo.tipo == 'fijo';
     final presentacion = _buscarPresentacionPorId(opcion.idPresentacion);
 
+    Widget presentationPicker() => InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () async {
+        final seleccionada = await _seleccionarPresentacion(opcion.idPresentacion);
+        if (seleccionada != null) {
+          setState(() => opcion.idPresentacion = int.tryParse(seleccionada['id'].toString()));
+        }
+      },
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: fijo ? 'Presentación fija' : 'Presentación disponible',
+          filled: true,
+          fillColor: Colors.grey.shade50,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          suffixIcon: const Icon(Icons.search_rounded),
+        ),
+        child: Text(
+          presentacion == null
+              ? 'Seleccionar presentación'
+              : '${presentacion['nombre']}  ·  ${CurrencyUtils.formatCop(presentacion['precio'] ?? 0)}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: presentacion == null ? Colors.black45 : Colors.black87,
+            fontWeight: presentacion == null ? FontWeight.normal : FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+
+    Widget extraField() => TextField(
+      controller: opcion.precioExtraCtrl,
+      keyboardType: TextInputType.number,
+      inputFormatters: const [ColombianCurrencyInputFormatter()],
+      decoration: InputDecoration(
+        labelText: 'Extra',
+        hintText: '\$ 0',
+        filled: true,
+        fillColor: Colors.grey.shade50,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+
+    Widget actions() => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!fijo)
+          Tooltip(
+            message: 'Opción sugerida por defecto',
+            child: Checkbox(
+              value: opcion.esDefault,
+              onChanged: (v) => setState(() => opcion.esDefault = v ?? false),
+            ),
+          ),
+        IconButton(
+          tooltip: 'Quitar opción',
+          onPressed: grupo.opciones.length == 1
+              ? null
+              : () => setState(() {
+                    grupo.opciones[opcionIndex].dispose();
+                    grupo.opciones.removeAt(opcionIndex);
+                  }),
+          icon: const Icon(Icons.close_rounded, color: Colors.red),
+        ),
+      ],
+    );
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 4,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () async {
-                final seleccionada = await _seleccionarPresentacion(opcion.idPresentacion);
-                if (seleccionada != null) {
-                  setState(() => opcion.idPresentacion = int.tryParse(seleccionada['id'].toString()));
-                }
-              },
-              child: InputDecorator(
-                decoration: InputDecoration(
-                  labelText: fijo ? 'Presentación fija' : 'Presentación disponible',
-                  filled: true,
-                  fillColor: Colors.grey.shade50,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  suffixIcon: const Icon(Icons.search_rounded),
-                ),
-                child: Text(
-                  presentacion == null
-                      ? 'Seleccionar presentación'
-                      : '${presentacion['nombre']}  ·  ${CurrencyUtils.formatCop(presentacion['precio'] ?? 0)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: presentacion == null ? Colors.black45 : Colors.black87,
-                    fontWeight: presentacion == null ? FontWeight.normal : FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              controller: opcion.precioExtraCtrl,
-              keyboardType: TextInputType.number,
-              inputFormatters: const [ColombianCurrencyInputFormatter()],
-              decoration: InputDecoration(
-                labelText: 'Extra',
-                hintText: '\$ 0',
-                filled: true,
-                fillColor: Colors.grey.shade50,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          if (!fijo)
-            Tooltip(
-              message: 'Opción sugerida por defecto',
-              child: Checkbox(
-                value: opcion.esDefault,
-                onChanged: (v) => setState(() => opcion.esDefault = v ?? false),
-              ),
-            ),
-          IconButton(
-            tooltip: 'Quitar opción',
-            onPressed: grupo.opciones.length == 1
-                ? null
-                : () => setState(() {
-                      grupo.opciones[opcionIndex].dispose();
-                      grupo.opciones.removeAt(opcionIndex);
-                    }),
-            icon: const Icon(Icons.close_rounded, color: Colors.red),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 590) {
+            return Column(
+              children: [
+                presentationPicker(),
+                const SizedBox(height: 8),
+                Row(children: [Expanded(child: extraField()), const SizedBox(width: 6), actions()]),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(flex: 4, child: presentationPicker()),
+              const SizedBox(width: 10),
+              Expanded(child: extraField()),
+              const SizedBox(width: 8),
+              actions(),
+            ],
+          );
+        },
       ),
     );
   }
@@ -721,9 +791,10 @@ class _PresentacionPickerDialogState extends State<_PresentacionPickerDialog> {
 
     return Dialog(
       backgroundColor: Colors.white,
+      insetPadding: AppResponsive.dialogInset(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 820, maxHeight: 700),
+        constraints: AppResponsive.dialogConstraints(context, maxWidth: 820),
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -767,13 +838,21 @@ class _PresentacionPickerDialogState extends State<_PresentacionPickerDialog> {
               Expanded(
                 child: filtradas.isEmpty
                     ? const Center(child: Text('No hay presentaciones para mostrar'))
-                    : GridView.builder(
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          mainAxisSpacing: 10,
-                          crossAxisSpacing: 10,
-                          childAspectRatio: 2.9,
-                        ),
+                    : LayoutBuilder(
+                        builder: (context, constraints) {
+                          final columns = AppResponsive.gridColumns(
+                            constraints.maxWidth,
+                            minItemWidth: 220,
+                            maxColumns: 3,
+                            spacing: 10,
+                          );
+                          return GridView.builder(
+                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: columns,
+                              mainAxisSpacing: 10,
+                              crossAxisSpacing: 10,
+                              childAspectRatio: columns == 1 ? 4.6 : 2.9,
+                            ),
                         itemCount: filtradas.length,
                         itemBuilder: (_, i) {
                           final p = filtradas[i];
@@ -811,6 +890,8 @@ class _PresentacionPickerDialogState extends State<_PresentacionPickerDialog> {
                                 ],
                               ),
                             ),
+                          );
+                            },
                           );
                         },
                       ),

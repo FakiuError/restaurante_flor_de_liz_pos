@@ -8,6 +8,7 @@ import 'package:restaurante_flor_de_liz_pos/screens/ventas_screen.dart';
 import 'package:restaurante_flor_de_liz_pos/services/ventas_service.dart';
 import 'package:restaurante_flor_de_liz_pos/core/caja_activa.dart';
 import 'package:restaurante_flor_de_liz_pos/core/usuario_activo.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
 
@@ -1029,39 +1030,51 @@ class _SalonScreenState extends State<SalonScreen> {
             width: double.infinity,
             color: Colors.white,
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Salón y mesas',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF241015),
-                        ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxWidth < 650;
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 10,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: compact ? constraints.maxWidth : constraints.maxWidth - 210,
+                      child: const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Salón y mesas',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF241015),
+                            ),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'Gestiona pedidos en mesa y domicilios activos.',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: Colors.black54, fontSize: 13),
+                          ),
+                        ],
                       ),
-                      SizedBox(height: 3),
-                      Text(
-                        'Gestiona pedidos en mesa y domicilios activos.',
-                        style: TextStyle(color: Colors.black54, fontSize: 13),
+                    ),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFFFDCE4),
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                       ),
-                    ],
-                  ),
-                ),
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFFDCE4),
-                    foregroundColor: Colors.black,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  ),
-                  icon: const Icon(Icons.table_restaurant_rounded),
-                  label: const Text('Gestionar Mesas'),
-                  onPressed: widget.onOpenMesas,
-                ),
-              ],
+                      icon: const Icon(Icons.table_restaurant_rounded),
+                      label: const Text('Gestionar Mesas'),
+                      onPressed: widget.onOpenMesas,
+                    ),
+                  ],
+                );
+              },
             ),
           ),
           Container(
@@ -1119,19 +1132,28 @@ class _SalonScreenState extends State<SalonScreen> {
       );
     }
 
-    return GridView.builder(
-      padding: const EdgeInsets.all(20),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 5,
-        crossAxisSpacing: 20,
-        mainAxisSpacing: 20,
-        childAspectRatio: 0.95,
-      ),
-      itemCount: mesasFiltradas.length,
-      itemBuilder: (_, i) {
-        final mesa = mesasFiltradas[i];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = AppResponsive.gridColumns(
+          constraints.maxWidth,
+          minItemWidth: 180,
+          minColumns: 2,
+          maxColumns: 6,
+          spacing: 16,
+        );
+        return GridView.builder(
+          padding: EdgeInsets.all(constraints.maxWidth < 700 ? 12 : 20),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: constraints.maxWidth < 700 ? 12 : 20,
+            mainAxisSpacing: constraints.maxWidth < 700 ? 12 : 20,
+            childAspectRatio: columns >= 5 ? 0.95 : 1.05,
+          ),
+          itemCount: mesasFiltradas.length,
+          itemBuilder: (_, i) {
+            final mesa = mesasFiltradas[i];
 
-        return MesaCard(
+            return MesaCard(
           key: ValueKey(
             "${mesa['id']}_${mesa['estado']}_${_esDomicilio(mesa)}",
           ),
@@ -1147,6 +1169,8 @@ class _SalonScreenState extends State<SalonScreen> {
               nuevoEstado: 3,
             );
           },
+            );
+          },
         );
       },
     );
@@ -1158,15 +1182,17 @@ class _SalonScreenState extends State<SalonScreen> {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-          child: Row(
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Expanded(
-                child: Text(
-                  "Domicilios activos",
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+              const Text(
+                "Domicilios activos",
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
 
@@ -1186,7 +1212,7 @@ class _SalonScreenState extends State<SalonScreen> {
                   creandoDomicilio ? "Creando..." : "Crear domicilio",
                 ),
                 style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(180, 45),
+                  minimumSize: const Size(150, 45),
                   foregroundColor: Colors.black,
                 ),
               ),
@@ -1747,8 +1773,16 @@ class _NotificacionCambioEstadoPedidoState
 
   @override
   Widget build(BuildContext context) {
+    final availableWidth = MediaQuery.sizeOf(context).width;
+    final notificationWidth = AppResponsive.clampDouble(
+      availableWidth - 48,
+      280,
+      420,
+    );
+
     return Positioned(
       left: 24,
+      right: availableWidth < 470 ? 24 : null,
       bottom: 24,
       child: SafeArea(
         child: SlideTransition(
@@ -1756,7 +1790,7 @@ class _NotificacionCambioEstadoPedidoState
           child: Material(
             color: Colors.transparent,
             child: Container(
-              width: 420,
+              width: notificationWidth,
               padding: const EdgeInsets.symmetric(
                 horizontal: 16,
                 vertical: 14,

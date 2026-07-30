@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:restaurante_flor_de_liz_pos/services/productos_service.dart';
 import 'package:restaurante_flor_de_liz_pos/core/usuario_activo.dart';
 import 'package:restaurante_flor_de_liz_pos/core/caja_activa.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:restaurante_flor_de_liz_pos/screens/platillos_screen.dart';
 import 'package:restaurante_flor_de_liz_pos/screens/dialog/crear_producto_dialog.dart';
 import 'package:restaurante_flor_de_liz_pos/screens/dialog/presentaciones_producto_dialog.dart';
@@ -214,27 +215,48 @@ class _ProductosScreenState extends State<ProductosScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        children: [
-          _buildTopBar(),
-          const SizedBox(height: 20),
-          _buildHeader(),
-          const Divider(height: 1),
-          Expanded(child: _buildLista()),
-          const Divider(height: 1),
-          _buildPaginationBar(),
-        ],
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final pagePadding = AppResponsive.pagePaddingFor(constraints.maxWidth);
+        final innerWidth = (constraints.maxWidth - pagePadding.horizontal)
+            .clamp(1.0, double.infinity)
+            .toDouble();
+        final compactTable = innerWidth < 920;
+        return Padding(
+          padding: pagePadding,
+          child: Column(
+            children: [
+              _buildTopBar(innerWidth),
+              SizedBox(height: AppResponsive.gapFor(constraints.maxWidth)),
+              if (!compactTable) ...[
+                _buildHeader(),
+                const Divider(height: 1),
+              ],
+              Expanded(
+                child: compactTable ? _buildCardList() : _buildLista(),
+              ),
+              const Divider(height: 1),
+              _buildPaginationBar(),
+            ],
+          ),
+        );
+      },
     );
   }
 
   // ───────────────── TOP BAR ─────────────────
-  Widget _buildTopBar() {
-    return Row(
+  Widget _buildTopBar(double availableWidth) {
+    final searchWidth = availableWidth < 1160
+        ? availableWidth
+        : AppResponsive.clampDouble(availableWidth * 0.28, 280, 430);
+
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Expanded(
+        SizedBox(
+          width: searchWidth,
           child: TextField(
             controller: _buscarCtrl,
             onChanged: (v) {
@@ -254,8 +276,6 @@ class _ProductosScreenState extends State<ProductosScreen> {
             ),
           ),
         ),
-        const SizedBox(width: 12),
-
         _dropdown(
           value: _estado,
           hint: 'Estado',
@@ -268,8 +288,6 @@ class _ProductosScreenState extends State<ProductosScreen> {
             _cargarProductos();
           },
         ),
-        const SizedBox(width: 15),
-
         _dropdown(
           value: _proveedorId,
           hint: 'Proveedor',
@@ -282,8 +300,6 @@ class _ProductosScreenState extends State<ProductosScreen> {
             _cargarProductos();
           },
         ),
-        const SizedBox(width: 15),
-
         _dropdown(
           value: _categoriaId,
           hint: 'Categoría',
@@ -296,8 +312,6 @@ class _ProductosScreenState extends State<ProductosScreen> {
             _cargarProductos();
           },
         ),
-        const SizedBox(width: 15),
-
         _dropdown(
           value: _estadoInventario,
           hint: 'Inventario',
@@ -311,9 +325,8 @@ class _ProductosScreenState extends State<ProductosScreen> {
             _cargarProductos();
           },
         ),
-        const SizedBox(width: 12),
-
-        IconButton(
+        IconButton.filledTonal(
+          tooltip: 'Cambiar orden',
           icon: Icon(
             _direccion == 'ASC' ? Icons.arrow_upward : Icons.arrow_downward,
             color: _direccion == 'ASC' ? Colors.red : Colors.green,
@@ -336,8 +349,6 @@ class _ProductosScreenState extends State<ProductosScreen> {
           label: const Text('Categorias'),
           onPressed: widget.onOpenCategorias,
         ),
-        const SizedBox(width: 10),
-
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF351116),
@@ -348,8 +359,6 @@ class _ProductosScreenState extends State<ProductosScreen> {
           label: const Text('Platillos'),
           onPressed: widget.onOpenPlatillos,
         ),
-        const SizedBox(width: 10),
-
         /// ➕ NUEVO
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
@@ -504,6 +513,181 @@ class _ProductosScreenState extends State<ProductosScreen> {
     );
   }
 
+  Widget _buildCardList() {
+    if (_productos.isEmpty) {
+      return const Center(child: Text('No hay productos'));
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.only(top: 4),
+      itemCount: _productos.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, index) {
+        final p = _productos[index];
+        final activo = p['estado'] == 1;
+        final proveedorNombre = p['proveedor'] is Map
+            ? (p['proveedor']['nombre']?.toString() ?? '—')
+            : '—';
+        final presentacionesCount = p['total_presentaciones']?.toString() ?? '0';
+        final manejaEstados =
+            int.tryParse((p['maneja_estados'] ?? 1).toString()) ?? 1;
+
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFEDE3E3)),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0D000000),
+                blurRadius: 12,
+                offset: Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      p['nombre_base']?.toString() ??
+                          p['nombre']?.toString() ??
+                          '—',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  _statusBadge(
+                    activo ? 'Activo' : 'Inactivo',
+                    activo ? Colors.green : Colors.red,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _infoChip(Icons.local_shipping_outlined, proveedorNombre),
+                  _infoChip(Icons.inventory_2_outlined, 'Stock ${p['stock'] ?? 0}'),
+                  _infoChip(Icons.layers_outlined, '$presentacionesCount presentaciones'),
+                  _infoChip(
+                    manejaEstados == 1
+                        ? Icons.soup_kitchen_outlined
+                        : Icons.flash_on_rounded,
+                    manejaEstados == 1 ? 'Cocina' : 'Venta directa',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Wrap(
+                  spacing: 4,
+                  children: [
+                    if (activo)
+                      IconButton(
+                        tooltip: 'Registrar baja',
+                        onPressed: () => _abrirDialogBajaProducto(p),
+                        icon: const Icon(
+                          Icons.remove_circle_outline,
+                          color: Color(0xFFDD0330),
+                        ),
+                      ),
+                    if (activo)
+                      IconButton(
+                        tooltip: 'Presentaciones',
+                        onPressed: () => _abrirPresentacionesProducto(p),
+                        icon: const Icon(
+                          Icons.layers_outlined,
+                          color: Color(0xFF351116),
+                        ),
+                      ),
+                    IconButton(
+                      tooltip: 'Editar',
+                      onPressed: () async {
+                        final actualizado = await showDialog(
+                          context: context,
+                          builder: (_) => CrearProductoDialog(
+                            producto: p,
+                            proveedores: _proveedores,
+                            categorias: _categorias,
+                          ),
+                        );
+                        if (actualizado == true) {
+                          await _cargarFiltros();
+                          _cargarProductos();
+                        }
+                      },
+                      icon: const Icon(Icons.edit, color: Colors.amber),
+                    ),
+                    IconButton(
+                      tooltip: activo ? 'Desactivar' : 'Reactivar',
+                      onPressed: () => activo
+                          ? _confirmarEliminar(p)
+                          : _confirmarReactivar(p),
+                      icon: Icon(
+                        activo ? Icons.delete : Icons.restore,
+                        color: activo ? Colors.red : Colors.green,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _infoChip(IconData icon, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F4F3),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: const Color(0xFF6F6063)),
+          const SizedBox(width: 5),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 190),
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statusBadge(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.10),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w800),
+      ),
+    );
+  }
+
   // ───────────────── PAGINATION ─────────────────
   Widget _buildPaginationBar() {
     return Container(
@@ -514,8 +698,11 @@ class _ProductosScreenState extends State<ProductosScreen> {
           top: BorderSide(color: Colors.grey.withOpacity(0.2)),
         ),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 6,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(
             'Mostrando ${_productos.length} de $_totalRegistros registros',
@@ -523,6 +710,7 @@ class _ProductosScreenState extends State<ProductosScreen> {
           ),
 
           Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
                 icon: const Icon(Icons.chevron_left),
@@ -562,18 +750,35 @@ class _ProductosScreenState extends State<ProductosScreen> {
     required Map<String, String> items,
     required Function(String?) onChanged,
   }) {
-    return DropdownButton<String>(
-      value: value,
-      hint: Text(hint),
-      items: items.entries
-          .map(
-            (e) => DropdownMenuItem(
-          value: e.key,
-          child: Text(e.value),
+    return SizedBox(
+      width: 150,
+      child: DropdownButtonFormField<String>(
+        value: value,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: hint,
+          isDense: true,
+          filled: true,
+          fillColor: Colors.white,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
         ),
-      )
-          .toList(),
-      onChanged: onChanged,
+        items: items.entries
+            .map(
+              (e) => DropdownMenuItem(
+                value: e.key,
+                child: Text(
+                  e.value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            )
+            .toList(),
+        onChanged: onChanged,
+      ),
     );
   }
 }
@@ -728,10 +933,10 @@ class _BajaProductoDialogState extends State<BajaProductoDialog> {
 
     return Dialog(
       backgroundColor: Colors.white,
-      insetPadding: const EdgeInsets.all(24),
+      insetPadding: AppResponsive.dialogInset(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 650, minWidth: 560),
+        constraints: AppResponsive.dialogConstraints(context, maxWidth: 650),
         child: Padding(
           padding: const EdgeInsets.all(22),
           child: Column(
@@ -742,13 +947,26 @@ class _BajaProductoDialogState extends State<BajaProductoDialog> {
               const SizedBox(height: 18),
               _buildProductoResumen(),
               const SizedBox(height: 18),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: _buildCantidadField()),
-                  const SizedBox(width: 14),
-                  Expanded(child: _buildStockProyectado(stockDespues)),
-                ],
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth < 520) {
+                    return Column(
+                      children: [
+                        _buildCantidadField(),
+                        const SizedBox(height: 12),
+                        _buildStockProyectado(stockDespues),
+                      ],
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: _buildCantidadField()),
+                      const SizedBox(width: 14),
+                      Expanded(child: _buildStockProyectado(stockDespues)),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 16),
               TextField(
@@ -1026,7 +1244,7 @@ class _HeaderCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Text(text, style: const TextStyle(fontWeight: FontWeight.bold)),
+      child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold)),
     );
   }
 }
@@ -1039,7 +1257,7 @@ class _Cell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Text(text, style: TextStyle(color: color)),
+      child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: color)),
     );
   }
 }

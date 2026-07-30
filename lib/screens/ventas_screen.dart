@@ -5,6 +5,7 @@ import 'package:restaurante_flor_de_liz_pos/services/categorias_service.dart';
 import 'package:restaurante_flor_de_liz_pos/services/clientes_service.dart';
 import 'package:restaurante_flor_de_liz_pos/services/ventas_service.dart';
 import 'package:restaurante_flor_de_liz_pos/core/caja_activa.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:restaurante_flor_de_liz_pos/core/esc_pos_service.dart';
 import 'package:restaurante_flor_de_liz_pos/core/usuario_activo.dart';
 import 'package:restaurante_flor_de_liz_pos/widgets/productos_grid_widget.dart';
@@ -189,21 +190,55 @@ class _VentasScreenState extends State<VentasScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        _buildResumen(),
-        Container(width: 1, color: Colors.grey.shade300),
-        Expanded(child: _buildProductos()),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final shortWindow = constraints.maxHeight < 660;
+        final horizontal = constraints.maxWidth >= 900 ||
+            (shortWindow && constraints.maxWidth >= 560);
+        final summaryWidth = AppResponsive.clampDouble(
+          constraints.maxWidth * (shortWindow ? 0.38 : 0.32),
+          shortWindow ? 260 : 320,
+          420,
+        );
+
+        if (horizontal) {
+          return Row(
+            children: [
+              _buildResumen(
+                width: summaryWidth,
+                compact: summaryWidth < 320,
+              ),
+              Container(width: 1, color: Colors.grey.shade300),
+              Expanded(child: _buildProductos()),
+            ],
+          );
+        }
+
+        final summaryHeight = AppResponsive.clampDouble(
+          constraints.maxHeight * 0.45,
+          260,
+          410,
+        );
+        return Column(
+          children: [
+            SizedBox(
+              height: summaryHeight,
+              child: _buildResumen(width: double.infinity, compact: true),
+            ),
+            Container(height: 1, color: Colors.grey.shade300),
+            Expanded(child: _buildProductos()),
+          ],
+        );
+      },
     );
   }
 
   // ───────────────── RESUMEN ─────────────────
 
-  Widget _buildResumen() {
+  Widget _buildResumen({double? width, bool compact = false}) {
     return Container(
-      width: 420,
-      padding: const EdgeInsets.all(20),
+      width: width ?? 420,
+      padding: EdgeInsets.all(compact ? 12 : 20),
       color: Colors.white,
       child: Column(
         children: [
@@ -224,8 +259,7 @@ class _VentasScreenState extends State<VentasScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          const SizedBox(height: 20),
+          SizedBox(height: compact ? 8 : 20),
           const Text(
             'Resumen de venta',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
@@ -262,93 +296,101 @@ class _VentasScreenState extends State<VentasScreen> {
                       carrito.removeAt(i);
                     });
                   },
-                  child: Row(
-                    children: [
-                      /// NOMBRE
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
                           children: [
-                            Text(
-                              p['nombre'],
-                              style: const TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                            if ((p['opciones'] is List) && (p['opciones'] as List).isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 3),
-                                child: Text(
-                                  (p['opciones'] as List)
-                                      .map((o) => "${o['nombre_grupo']}: ${o['nombre_opcion']}")
-                                      .join(" • "),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: Colors.black54, fontSize: 12),
-                                ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    p['nombre'],
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontWeight: FontWeight.w600),
+                                  ),
+                                  if ((p['opciones'] is List) &&
+                                      (p['opciones'] as List).isNotEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 3),
+                                      child: Text(
+                                        (p['opciones'] as List)
+                                            .map((o) =>
+                                                "${o['nombre_grupo']}: ${o['nombre_opcion']}")
+                                            .join(" • "),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.black54,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              CurrencyUtils.formatCop(
+                                p['precio'] * p['cantidad'],
+                              ),
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(
+                                Icons.close,
+                                size: 18,
+                                color: Colors.red,
+                              ),
+                              onPressed: () {
+                                setState(() => carrito.removeAt(i));
+                              },
+                            ),
                           ],
                         ),
-                      ),
-
-                      /// CONTROLES CANTIDAD
-                      Row(
-                        children: [
-                          _btnCantidad(
-                            icon: Icons.remove,
-                            onTap: () {
-                              setState(() {
-                                if (p['cantidad'] > 1) {
-                                  p['cantidad']--;
-                                }
-                              });
-                            },
-                          ),
-
-                          Padding(
-                            padding:
-                            const EdgeInsets.symmetric(horizontal: 8),
-                            child: Text(
-                              '${p['cantidad']}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
+                        const SizedBox(height: 5),
+                        Row(
+                          children: [
+                            _btnCantidad(
+                              icon: Icons.remove,
+                              onTap: () {
+                                setState(() {
+                                  if (p['cantidad'] > 1) p['cantidad']--;
+                                });
+                              },
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 9),
+                              child: Text(
+                                '${p['cantidad']}',
+                                style: const TextStyle(fontWeight: FontWeight.bold),
                               ),
                             ),
-                          ),
-
-                          _btnCantidad(
-                            icon: Icons.add,
-                            onTap: () {
-                              setState(() {
-                                p['cantidad']++;
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(width: 12),
-
-                      /// PRECIO
-                      Text(
-                        CurrencyUtils.formatCop(p['precio'] * p['cantidad']),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-
-                      const SizedBox(width: 6),
-
-                      /// ELIMINAR (ICONO)
-                      IconButton(
-                        icon: const Icon(
-                          Icons.close,
-                          size: 18,
-                          color: Colors.red,
+                            _btnCantidad(
+                              icon: Icons.add,
+                              onTap: () => setState(() => p['cantidad']++),
+                            ),
+                            const Spacer(),
+                            Text(
+                              CurrencyUtils.formatCop(p['precio']),
+                              style: const TextStyle(
+                                color: Colors.black54,
+                                fontSize: 12,
+                              ),
+                            ),
+                            const Text(
+                              ' c/u',
+                              style: TextStyle(color: Colors.black45, fontSize: 11),
+                            ),
+                          ],
                         ),
-                        onPressed: () {
-                          setState(() {
-                            carrito.removeAt(i);
-                          });
-                        },
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 );
               },
@@ -360,31 +402,37 @@ class _VentasScreenState extends State<VentasScreen> {
           const Divider(),
           _rowTotal('Total', total, bold: true),
           const SizedBox(height: 20),
+          if (!hayCajaActiva) ...[
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.orange.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 18),
+                  SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'No hay una caja activa',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.orange,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           Row(
             children: [
-              if (!hayCajaActiva)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: const [
-                      Icon(
-                        Icons.warning_amber_rounded,
-                        color: Colors.orange,
-                        size: 18,
-                      ),
-                      SizedBox(width: 6),
-                      Text(
-                        'No hay una caja activa',
-                        style: TextStyle(
-                          color: Colors.orange,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(width: 12),
               Expanded(
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
@@ -830,197 +878,198 @@ class _DialogoPanState extends State<_DialogoPan> {
     final sinStock = cantidad > stock;
 
     return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-      ),
-      insetPadding: const EdgeInsets.all(24),
-      child: SizedBox(
-        width: 560,
-        height: 420, // 🔥 ALTURA CONTROLADA
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              /// ───────── INFO PAN ─────────
-              Expanded(
-                flex: 3,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      insetPadding: AppResponsive.dialogInset(context),
+      child: ConstrainedBox(
+        constraints: AppResponsive.dialogConstraints(context, maxWidth: 620),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 520;
+            if (compact) {
+              return SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const Icon(
-                      Icons.bakery_dining,
-                      size: 46,
-                      color: Color(0xFFc0733d),
+                    _buildPanInfo(sinStock, compact: true),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Divider(height: 1),
                     ),
-                    const SizedBox(height: 8),
+                    _buildPanKeyboard(),
+                  ],
+                ),
+              );
+            }
 
-                    Text(
-                      widget.producto['nombre'],
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
+            return SizedBox(
+              height: 420,
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Row(
+                  children: [
+                    Expanded(flex: 3, child: _buildPanInfo(sinStock)),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 14),
+                      child: VerticalDivider(thickness: 1),
                     ),
-
-                    const SizedBox(height: 20),
-
-                    TextField(
-                      controller: _valorCtrl,
-                      readOnly: true,
-                      textAlign: TextAlign.center,
-                      decoration: const InputDecoration(
-                        labelText: 'Valor a gastar',
-                        hintText: '\$ 0',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    const Text(
-                      'Cantidad de panes',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-
-                    const SizedBox(height: 6),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.remove_circle_outline),
-                          iconSize: 30,
-                          onPressed: cantidad > 0
-                              ? () => setState(() => cantidad--)
-                              : null,
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          child: Text(
-                            '$cantidad',
-                            style: const TextStyle(
-                              fontSize: 30,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.add_circle_outline),
-                          iconSize: 30,
-                          onPressed: () => setState(() => cantidad++),
-                        ),
-                      ],
-                    ),
-
-                    if (sinStock)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          'Stock insuficiente ($stock disponibles)',
-                          style: const TextStyle(
-                            color: Colors.red,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-
-                    const Spacer(),
-
-                    /// BOTONES
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextButton(
-                            onPressed: () => Navigator.pop(context),
-                            child: const Text('Cancelar'),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFc0733d),
-                            ),
-                            onPressed: (cantidad <= 0 || sinStock)
-                                ? null
-                                : () {
-                              widget.onConfirmar(
-                                cantidad: cantidad,
-                                valorTotal: valor,
-                                producto: widget.producto,
-                              );
-                              Navigator.pop(context);
-                            },
-                            child: const Text('Aceptar'),
-                          ),
-                        ),
-                      ],
-                    ),
+                    Expanded(flex: 2, child: _buildPanKeyboard()),
                   ],
                 ),
               ),
-
-              /// ───────── SEPARADOR ─────────
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 14),
-                child: VerticalDivider(thickness: 1),
-              ),
-
-              /// ───────── TECLADO ─────────
-              Expanded(
-                flex: 2,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (var fila in [
-                      ['1', '2', '3'],
-                      ['4', '5', '6'],
-                      ['7', '8', '9'],
-                      ['0', '⌫'],
-                    ])
-                      Row(
-                        children: fila.map((n) {
-                          return Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.all(6),
-                              child: ElevatedButton(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor:
-                                  const Color(0xFFc0733d),
-                                  padding:
-                                  const EdgeInsets.symmetric(vertical: 16),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
-                                onPressed: n == '⌫'
-                                    ? _borrarNumero
-                                    : () => _agregarNumero(n),
-                                child: Text(
-                                  n,
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
   }
+
+  Widget _buildPanInfo(bool sinStock, {bool compact = false}) {
+    final buttons = Row(
+      children: [
+        Expanded(
+          child: TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFc0733d),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: (cantidad <= 0 || sinStock)
+                ? null
+                : () {
+                    widget.onConfirmar(
+                      cantidad: cantidad,
+                      valorTotal: valor,
+                      producto: widget.producto,
+                    );
+                    Navigator.pop(context);
+                  },
+            child: const Text('Aceptar'),
+          ),
+        ),
+      ],
+    );
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
+      children: [
+        const Icon(
+          Icons.bakery_dining,
+          size: 46,
+          color: Color(0xFFc0733d),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          widget.producto['nombre']?.toString() ?? 'Pan',
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _valorCtrl,
+          readOnly: true,
+          textAlign: TextAlign.center,
+          decoration: const InputDecoration(
+            labelText: 'Valor a gastar',
+            hintText: '\$ 0',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          'Cantidad de panes',
+          style: TextStyle(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.remove_circle_outline),
+              iconSize: 30,
+              onPressed: cantidad > 0 ? () => setState(() => cantidad--) : null,
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Text(
+                '$cantidad',
+                style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold),
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.add_circle_outline),
+              iconSize: 30,
+              onPressed: () => setState(() => cantidad++),
+            ),
+          ],
+        ),
+        if (sinStock)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              'Stock insuficiente ($stock disponibles)',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.red,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+            ),
+          ),
+        if (compact) const SizedBox(height: 14) else const Spacer(),
+        buttons,
+      ],
+    );
+  }
+
+  Widget _buildPanKeyboard() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var fila in [
+          ['1', '2', '3'],
+          ['4', '5', '6'],
+          ['7', '8', '9'],
+          ['0', '⌫'],
+        ])
+          Row(
+            children: fila.map((n) {
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(5),
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFc0733d),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: n == '⌫' ? _borrarNumero : () => _agregarNumero(n),
+                    child: Text(
+                      n,
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+      ],
+    );
+  }
+
 }
 
 class ConfirmarVentaDialog extends StatefulWidget {
@@ -2697,13 +2746,13 @@ class _DialogoVentaFinalState extends State<DialogoVentaFinal> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      insetPadding: const EdgeInsets.all(40),
+      insetPadding: AppResponsive.dialogInset(context),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
       ),
-      child: SizedBox(
-        width: 520,
-        child: Padding(
+      child: ConstrainedBox(
+        constraints: AppResponsive.dialogConstraints(context, maxWidth: 520),
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(28),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -2816,73 +2865,68 @@ class _DialogoVentaFinalState extends State<DialogoVentaFinal> {
               const SizedBox(height: 26),
 
               /// 🔘 BOTONES
-              Row(
-                children: [
-
-                  /// ❌ NO IMPRIMIR
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        side: const BorderSide(color: Colors.black54),
-                      ),
-                      onPressed: () {
-                        Navigator.pop(context);
-                      },
-                      child: const Text(
-                        'No',
-                        style: TextStyle(fontSize: 16),
-                      ),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final noPrint = OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      side: const BorderSide(color: Colors.black54),
                     ),
-                  ),
-
-                  const SizedBox(width: 16),
-
-                  /// 🧾 IMPRIMIR
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFc0733d),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
-                      onPressed: () async {
-                        try {
-                          await EscPosService.imprimirTicket(
-                            numeroFactura: widget.numeroFactura,
-                            cliente: widget.cliente,
-                            identificacion: widget.identificacion,
-                            usuario: widget.usuario,              // ← NUEVO
-                            fechaHora: DateTime.now(),             // ← NUEVO
-                            subtotal: widget.subtotal,
-                            descuento: widget.descuento,
-                            propina: widget.propina,
-                            total: widget.total,
-                            cambio: widget.cambio,
-                            items: widget.items,
-                            pagos: widget.pagos,
-                          );
-
-                          Navigator.pop(context);
-                        } catch (e) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('❌ ${e.toString()}'),
-                              backgroundColor: Colors.red,
-                            ),
-                          );
-                        }
-                      },
-                      child: const Text(
-                        'Sí',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('No', style: TextStyle(fontSize: 16)),
+                  );
+                  final print = ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFc0733d),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
-                  ),
-                ],
+                    onPressed: () async {
+                      try {
+                        await EscPosService.imprimirTicket(
+                          numeroFactura: widget.numeroFactura,
+                          cliente: widget.cliente,
+                          identificacion: widget.identificacion,
+                          usuario: widget.usuario,
+                          fechaHora: DateTime.now(),
+                          subtotal: widget.subtotal,
+                          descuento: widget.descuento,
+                          propina: widget.propina,
+                          total: widget.total,
+                          cambio: widget.cambio,
+                          items: widget.items,
+                          pagos: widget.pagos,
+                        );
+                        if (mounted) Navigator.pop(context);
+                      } catch (e) {
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('❌ ${e.toString()}'),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                    },
+                    child: const Text(
+                      'Sí',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                  );
+                  if (constraints.maxWidth < 380) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [print, const SizedBox(height: 8), noPrint],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: noPrint),
+                      const SizedBox(width: 16),
+                      Expanded(child: print),
+                    ],
+                  );
+                },
               ),
             ],
           ),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:restaurante_flor_de_liz_pos/services/proveedores_service.dart';
 import 'package:restaurante_flor_de_liz_pos/core/caja_activa.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:restaurante_flor_de_liz_pos/core/usuario_activo.dart';
 import 'package:restaurante_flor_de_liz_pos/screens/dialog/crear_proveedor_dialog.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
@@ -183,95 +184,108 @@ class _ProveedoresScreenState extends State<ProveedoresScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildTopBar(),
-          const SizedBox(height: 20),
-          _buildTableHeader(),
-          const Divider(height: 1),
-          Expanded(child: _buildProveedores()),
-          const Divider(height: 1),
-          _buildPaginationBar(),
-        ],
+    return LayoutBuilder(
+      builder: (context, constraints) => Padding(
+        padding: AppResponsive.pagePaddingFor(constraints.maxWidth),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildTopBar(),
+            SizedBox(height: AppResponsive.gapFor(constraints.maxWidth)),
+            Expanded(
+              child: ResponsiveDataArea(
+                minWidth: 1120,
+                header: _buildTableHeader(),
+                body: _buildProveedores(),
+                footer: _buildPaginationBar(),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   // ───────────────── TOP BAR ─────────────────
   Widget _buildTopBar() {
-    return Row(
-      children: [
-        Expanded(
-          child: TextField(
-            controller: _buscarCtrl,
-            onChanged: (v) {
-              _buscar = v;
-              _paginaActual = 1;
-              _cargarProveedores();
-            },
-            decoration: InputDecoration(
-              hintText: 'Buscar proveedor...',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 720;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            SizedBox(
+              width: compact ? constraints.maxWidth : constraints.maxWidth - 410,
+              child: TextField(
+                controller: _buscarCtrl,
+                onChanged: (v) {
+                  _buscar = v;
+                  _paginaActual = 1;
+                  _cargarProveedores();
+                },
+                decoration: InputDecoration(
+                  hintText: 'Buscar proveedor...',
+                  prefixIcon: const Icon(Icons.search),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        DropdownButton<String>(
-          value: _estado,
-          items: const [
-            DropdownMenuItem(value: '1', child: Text('Activos')),
-            DropdownMenuItem(value: '0', child: Text('Eliminados')),
+            SizedBox(
+              width: 130,
+              child: DropdownButtonFormField<String>(
+                value: _estado,
+                isExpanded: true,
+                decoration: const InputDecoration(isDense: true, border: UnderlineInputBorder()),
+                items: const [
+                  DropdownMenuItem(value: '1', child: Text('Activos')),
+                  DropdownMenuItem(value: '0', child: Text('Eliminados')),
+                ],
+                onChanged: (v) {
+                  setState(() {
+                    _estado = v!;
+                    _paginaActual = 1;
+                  });
+                  _cargarProveedores();
+                },
+              ),
+            ),
+            IconButton(
+              tooltip: 'Cambiar orden',
+              icon: Icon(
+                _direccion == 'ASC' ? Icons.arrow_upward : Icons.arrow_downward,
+                color: _direccion == 'ASC' ? Colors.red : Colors.green,
+              ),
+              onPressed: () {
+                setState(() => _direccion = _direccion == 'ASC' ? 'DESC' : 'ASC');
+                _cargarProveedores();
+              },
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFdd0330),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              ),
+              icon: const Icon(Icons.add),
+              label: const Text('Nuevo proveedor'),
+              onPressed: () async {
+                final creado = await showDialog(
+                  context: context,
+                  builder: (_) => const CrearProveedorDialog(),
+                );
+                if (creado == true) _cargarProveedores();
+              },
+            ),
           ],
-          onChanged: (v) {
-            setState(() {
-              _estado = v!;
-              _paginaActual = 1;
-            });
-            _cargarProveedores();
-          },
-        ),
-        const SizedBox(width: 12),
-        IconButton(
-          icon: Icon(
-            _direccion == 'ASC' ? Icons.arrow_upward : Icons.arrow_downward,
-            color: _direccion == 'ASC' ? Colors.red : Colors.green,
-          ),
-          onPressed: () {
-            setState(() {
-              _direccion = _direccion == 'ASC' ? 'DESC' : 'ASC';
-            });
-            _cargarProveedores();
-          },
-        ),
-        ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFdd0330),
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          ),
-          icon: const Icon(Icons.add),
-          label: const Text('Nuevo proveedor'),
-          onPressed: () async {
-            final creado = await showDialog(
-              context: context,
-              builder: (_) => const CrearProveedorDialog(),
-            );
-
-            if (creado == true) {
-              _cargarProveedores();
-            }
-          },
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -695,41 +709,104 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.white,
-      insetPadding: const EdgeInsets.all(18),
+      insetPadding: AppResponsive.dialogInset(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.97,
-          maxHeight: MediaQuery.of(context).size.height * 0.92,
-          minWidth: 1080,
-          minHeight: 640,
+        constraints: AppResponsive.dialogConstraints(
+          context,
+          maxWidth: 1540,
+          maxHeightFactor: 0.96,
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            children: [
-              _buildHeader(),
-              const SizedBox(height: 14),
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 760;
+            final medium = constraints.maxWidth < 1120;
+            final padding = compact ? 12.0 : 20.0;
+
+            Widget content;
+            if (compact) {
+              content = DefaultTabController(
+                length: 3,
+                child: Column(
                   children: [
-                    Expanded(flex: 6, child: _buildProductosPanel()),
-                    const SizedBox(width: 14),
-                    Expanded(flex: 4, child: _buildResumenPanel()),
-                    const SizedBox(width: 14),
-                    Expanded(flex: 5, child: _buildConfiguracionPanel()),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade50,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const TabBar(
+                        isScrollable: true,
+                        labelColor: Color(0xFF536DFE),
+                        unselectedLabelColor: Colors.black54,
+                        indicatorColor: Color(0xFF536DFE),
+                        tabs: [
+                          Tab(icon: Icon(Icons.inventory_2_outlined), text: 'Productos'),
+                          Tab(icon: Icon(Icons.receipt_long_rounded), text: 'Resumen'),
+                          Tab(icon: Icon(Icons.tune_rounded), text: 'Recepción y pago'),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Expanded(
+                      child: TabBarView(
+                        children: [
+                          _buildProductosPanel(),
+                          _buildResumenPanel(),
+                          _buildConfiguracionPanel(),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
+              );
+            } else if (medium) {
+              content = Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(flex: 6, child: _buildProductosPanel()),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 5,
+                    child: Column(
+                      children: [
+                        Expanded(flex: 5, child: _buildResumenPanel()),
+                        const SizedBox(height: 12),
+                        Expanded(flex: 6, child: _buildConfiguracionPanel()),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            } else {
+              content = Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(flex: 6, child: _buildProductosPanel()),
+                  const SizedBox(width: 14),
+                  Expanded(flex: 4, child: _buildResumenPanel()),
+                  const SizedBox(width: 14),
+                  Expanded(flex: 5, child: _buildConfiguracionPanel()),
+                ],
+              );
+            }
+
+            return Padding(
+              padding: EdgeInsets.all(padding),
+              child: Column(
+                children: [
+                  _buildHeader(compact: compact),
+                  const SizedBox(height: 14),
+                  Expanded(child: content),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader({required bool compact}) {
     return Row(
       children: [
         Container(
@@ -759,10 +836,13 @@ class _EntradaProveedorDialogState extends State<EntradaProveedorDialog> {
                 ),
               ),
               const SizedBox(height: 3),
-              const Text(
-                'Selecciona productos, ajusta cantidades y precios; luego define recepción y pago.',
-                style: TextStyle(color: Colors.black54, fontSize: 13),
-              ),
+              if (!compact)
+                const Text(
+                  'Selecciona productos, ajusta cantidades y precios; luego define recepción y pago.',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: Colors.black54, fontSize: 13),
+                ),
             ],
           ),
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:restaurante_flor_de_liz_pos/services/mesas_service.dart';
 import 'package:restaurante_flor_de_liz_pos/screens/dialog/crear_mesa_dialog.dart';
 
@@ -161,87 +162,88 @@ class _MesasScreenState extends State<MesasScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildTopBar(),
-          const SizedBox(height: 20),
-          _buildTableHeader(),
-          const Divider(height: 1),
-          Expanded(child: _buildMesas()),
-          const Divider(height: 1),
-          _buildPaginationBar(),
-        ],
+    return LayoutBuilder(
+      builder: (context, constraints) => Padding(
+        padding: AppResponsive.pagePaddingFor(constraints.maxWidth),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildTopBar(),
+            SizedBox(height: AppResponsive.gapFor(constraints.maxWidth)),
+            Expanded(
+              child: ResponsiveDataArea(
+                minWidth: 620,
+                header: _buildTableHeader(),
+                body: _buildMesas(),
+                footer: _buildPaginationBar(),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   // ───────────────── TOP BAR ─────────────────
   Widget _buildTopBar() {
-    return Row(
-      children: [
-        /// 🔍 BUSCAR
-        Expanded(
-          child: TextField(
-            controller: _buscarCtrl,
-            onChanged: (value) {
-              _buscar = value;
-              _cargarMesas();
-            },
-            decoration: InputDecoration(
-              hintText: 'Buscar Mesa...',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 600;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            SizedBox(
+              width: compact ? constraints.maxWidth : constraints.maxWidth - 250,
+              child: TextField(
+                controller: _buscarCtrl,
+                onChanged: (value) {
+                  _buscar = value;
+                  _cargarMesas();
+                },
+                decoration: InputDecoration(
+                  hintText: 'Buscar mesa...',
+                  prefixIcon: const Icon(Icons.search),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-
-        const SizedBox(width: 12),
-
-        /// ⬆⬇ ORDEN
-        IconButton(
-          icon: Icon(
-            _direccion == 'ASC' ? Icons.arrow_upward : Icons.arrow_downward,
-            color: _direccion == 'ASC' ? Colors.red : Colors.green,
-          ),
-          onPressed: () {
-            setState(() {
-              _direccion = _direccion == 'ASC' ? 'DESC' : 'ASC';
-            });
-            _cargarMesas();
-          },
-        ),
-
-        const SizedBox(width: 12),
-
-        /// ➕ NUEVO
-        ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFdd0330),
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          ),
-          icon: const Icon(Icons.add),
-          label: const Text('Nueva Mesa'),
-          onPressed: () async {
-            final creado = await showDialog(
-              context: context,
-              builder: (_) => const CrearMesaDialog(),
-            );
-
-            if (creado == true) {
-              _cargarMesas();
-            }
-          },
-        ),
-      ],
+            IconButton(
+              tooltip: 'Cambiar orden',
+              icon: Icon(
+                _direccion == 'ASC' ? Icons.arrow_upward : Icons.arrow_downward,
+                color: _direccion == 'ASC' ? Colors.red : Colors.green,
+              ),
+              onPressed: () {
+                setState(() => _direccion = _direccion == 'ASC' ? 'DESC' : 'ASC');
+                _cargarMesas();
+              },
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFdd0330),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              ),
+              icon: const Icon(Icons.add),
+              label: const Text('Nueva mesa'),
+              onPressed: () async {
+                final creado = await showDialog(
+                  context: context,
+                  builder: (_) => const CrearMesaDialog(),
+                );
+                if (creado == true) _cargarMesas();
+              },
+            ),
+          ],
+        );
+      },
     );
   }
 

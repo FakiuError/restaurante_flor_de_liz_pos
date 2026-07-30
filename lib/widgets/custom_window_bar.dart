@@ -28,33 +28,38 @@ class CustomWindowBar extends StatelessWidget {
                 ),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(
-                children: [
-                  /// 🧠 LOGO IZQUIERDA
-                  Image.asset(
-                    'assets/img/logo_quantum_blanco.png',
-                    height: 24,
-                    width: 24,
-                  ),
-
-                  const SizedBox(width: 12),
-
-                  /// TEXTO OPCIONAL
-                  const Text(
-                    'Quantum Experience',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      letterSpacing: 0.4,
-                    ),
-                  ),
-
-                  const Spacer(),
-
-                  /// 🍎 BOTONES ESTILO macOS
-                  Row(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 430;
+                  return Row(
                     children: [
+                      /// 🧠 LOGO IZQUIERDA
+                      Image.asset(
+                        'assets/img/logo_quantum_blanco.png',
+                        height: 24,
+                        width: 24,
+                      ),
+                      if (!compact) ...[
+                        const SizedBox(width: 12),
+                        const Flexible(
+                          child: Text(
+                            'Quantum Experience',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                      const Spacer(),
+
+                      /// 🍎 BOTONES ESTILO macOS
+                      Row(
+                        children: [
                       _MacButton(
                         color: const Color(0xFFFFBD2E),
                         onTap: () => windowManager.minimize(),
@@ -76,9 +81,11 @@ class CustomWindowBar extends StatelessWidget {
                         color: const Color(0xFFFF5F57),
                         onTap: () => windowManager.close(),
                       ),
+                        ],
+                      ),
                     ],
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           ),

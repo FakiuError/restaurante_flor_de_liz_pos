@@ -509,23 +509,37 @@ class _PedidoScreenState extends State<PedidoScreen> {
       appBar: AppBar(
         title: Text("Mesa ${widget.idMesa}"),
       ),
-      body: Row(
-        children: [
-          Expanded(
-            flex: 3,
-            child: ProductosGridWidget(
-              onProductoSeleccionado: agregarProducto,
-            ),
-          ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 850 &&
+              !(constraints.maxHeight < 650 && constraints.maxWidth >= 650);
+          final products = ProductosGridWidget(
+            onProductoSeleccionado: agregarProducto,
+          );
+          final summary = Container(
+            color: Colors.grey.shade100,
+            child: resumenPedido(),
+          );
 
-          Expanded(
-            flex: 2,
-            child: Container(
-              color: Colors.grey.shade100,
-              child: resumenPedido(),
-            ),
-          ),
-        ],
+          if (compact) {
+            final summaryHeight = (constraints.maxHeight * 0.42)
+                .clamp(260.0, 410.0)
+                .toDouble();
+            return Column(
+              children: [
+                SizedBox(height: summaryHeight, child: summary),
+                Expanded(child: products),
+              ],
+            );
+          }
+
+          return Row(
+            children: [
+              Expanded(flex: 3, child: products),
+              Expanded(flex: 2, child: summary),
+            ],
+          );
+        },
       ),
     );
   }

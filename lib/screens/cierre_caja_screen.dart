@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:restaurante_flor_de_liz_pos/core/caja_activa.dart';
 import 'package:restaurante_flor_de_liz_pos/core/usuario_activo.dart';
@@ -179,21 +180,35 @@ class _CierreCajaScreenState extends State<CierreCajaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      key: const ValueKey('cierre_caja_cajero'),
-      width: double.infinity,
-      height: double.infinity,
-      padding: const EdgeInsets.all(28),
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 260),
-        child: _loading
-            ? const Center(child: CircularProgressIndicator(color: _red))
-            : _cash == null
-                ? _emptyState()
-                : _closing
-                    ? _closingState()
-                    : _cashCard(),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final padding = AppResponsive.pagePaddingFor(constraints.maxWidth);
+        return Container(
+          key: const ValueKey('cierre_caja_cajero'),
+          width: double.infinity,
+          height: double.infinity,
+          padding: padding,
+          child: SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: (constraints.maxHeight - padding.vertical)
+                    .clamp(0.0, double.infinity)
+                    .toDouble(),
+              ),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator(color: _red))
+                    : _cash == null
+                        ? _emptyState()
+                        : _closing
+                            ? _closingState()
+                            : _cashCard(),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -272,7 +287,10 @@ class _CierreCajaScreenState extends State<CierreCajaScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Wrap(
+                spacing: 16,
+                runSpacing: 12,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Container(
                     width: 56,
@@ -287,9 +305,13 @@ class _CierreCajaScreenState extends State<CierreCajaScreen> {
                       size: 28,
                     ),
                   ),
-                  const SizedBox(width: 16),
-                  const Expanded(
-                    child: Column(
+                  SizedBox(
+                    width: AppResponsive.clampDouble(
+                      MediaQuery.sizeOf(context).width - 140,
+                      220,
+                      470,
+                    ),
+                    child: const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
@@ -309,13 +331,13 @@ class _CierreCajaScreenState extends State<CierreCajaScreen> {
                     ),
                   ),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
                       color: const Color(0xFFEAF7EE),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: const Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(Icons.circle, size: 9, color: Color(0xFF2E7D32)),
                         SizedBox(width: 7),
@@ -539,7 +561,7 @@ class _CierreCajaScreenState extends State<CierreCajaScreen> {
     }
 
     entry = OverlayEntry(
-      builder: (_) => Positioned(
+      builder: (overlayContext) => Positioned(
         right: 24,
         bottom: 24,
         child: Material(
@@ -556,7 +578,11 @@ class _CierreCajaScreenState extends State<CierreCajaScreen> {
               ),
             ),
             child: Container(
-              constraints: const BoxConstraints(minWidth: 310, maxWidth: 390),
+              width: AppResponsive.clampDouble(
+                MediaQuery.sizeOf(overlayContext).width - 48,
+                260,
+                390,
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
                 color: Colors.white,

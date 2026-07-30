@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:restaurante_flor_de_liz_pos/services/usuarios_service.dart';
 import 'package:restaurante_flor_de_liz_pos/screens/dialog/crear_usuario_dialog.dart';
 
@@ -160,127 +161,122 @@ class _UsuariosScreenState extends State<UsuariosScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildTopBar(),
-          const SizedBox(height: 20),
-          _buildTableHeader(),
-          const Divider(height: 1),
-          Expanded(child: _buildUsuarios()),
-          const Divider(height: 1),
-          _buildPaginationBar(),
-        ],
+    return LayoutBuilder(
+      builder: (context, constraints) => Padding(
+        padding: AppResponsive.pagePaddingFor(constraints.maxWidth),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildTopBar(),
+            SizedBox(height: AppResponsive.gapFor(constraints.maxWidth)),
+            Expanded(
+              child: ResponsiveDataArea(
+                minWidth: 1050,
+                header: _buildTableHeader(),
+                body: _buildUsuarios(),
+                footer: _buildPaginationBar(),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   // ───────────────── TOP BAR ─────────────────
   Widget _buildTopBar() {
-    return Row(
-      children: [
-        /// 🔍 BUSCAR
-        Expanded(
-          child: TextField(
-            controller: _buscarCtrl,
-            onChanged: (value) {
-              _buscar = value;
-              _cargarUsuarios();
-            },
-            decoration: InputDecoration(
-              hintText: 'Buscar usuario...',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 800;
+        final searchWidth = compact ? constraints.maxWidth : constraints.maxWidth - 540;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            SizedBox(
+              width: searchWidth,
+              child: TextField(
+                controller: _buscarCtrl,
+                onChanged: (value) {
+                  _buscar = value;
+                  _cargarUsuarios();
+                },
+                decoration: InputDecoration(
+                  hintText: 'Buscar usuario...',
+                  prefixIcon: const Icon(Icons.search),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-
-        const SizedBox(width: 12),
-
-        /// 👤 ROL
-        DropdownButton<String>(
-          value: _rol.isEmpty ? null : _rol,
-          hint: const Text('Rol'),
-          items: const [
-            DropdownMenuItem(
-              value: 'Administrador',
-              child: Text('Administrador'),
+            SizedBox(
+              width: 160,
+              child: DropdownButtonFormField<String>(
+                value: _rol.isEmpty ? null : _rol,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Rol', isDense: true),
+                items: const [
+                  DropdownMenuItem(value: 'Administrador', child: Text('Administrador')),
+                  DropdownMenuItem(value: 'Cajero', child: Text('Cajero')),
+                  DropdownMenuItem(value: 'Mesero', child: Text('Mesero')),
+                ],
+                onChanged: (v) {
+                  setState(() => _rol = v ?? '');
+                  _cargarUsuarios();
+                },
+              ),
             ),
-            DropdownMenuItem(value: 'Cajero', child: Text('Cajero')),
-            DropdownMenuItem(value: 'Mesero', child: Text('Mesero')),
+            SizedBox(
+              width: 130,
+              child: DropdownButtonFormField<String>(
+                value: _estado.isEmpty ? null : _estado,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Estado', isDense: true),
+                items: const [
+                  DropdownMenuItem(value: '1', child: Text('Activo')),
+                  DropdownMenuItem(value: '0', child: Text('Inactivo')),
+                ],
+                onChanged: (v) {
+                  setState(() => _estado = v ?? '');
+                  _cargarUsuarios();
+                },
+              ),
+            ),
+            IconButton(
+              tooltip: 'Cambiar orden',
+              icon: Icon(
+                _direccion == 'ASC' ? Icons.arrow_upward : Icons.arrow_downward,
+                color: _direccion == 'ASC' ? Colors.red : Colors.green,
+              ),
+              onPressed: () {
+                setState(() => _direccion = _direccion == 'ASC' ? 'DESC' : 'ASC');
+                _cargarUsuarios();
+              },
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFdd0330),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              ),
+              icon: const Icon(Icons.add),
+              label: const Text('Nuevo usuario'),
+              onPressed: () async {
+                final creado = await showDialog(
+                  context: context,
+                  builder: (_) => const CrearUsuarioDialog(),
+                );
+                if (creado == true) _cargarUsuarios();
+              },
+            ),
           ],
-          onChanged: (v) {
-            setState(() {
-              _rol = v ?? '';
-            });
-            _cargarUsuarios();
-          },
-        ),
-
-        const SizedBox(width: 12),
-
-        /// 🔵 ESTADO
-        DropdownButton<String>(
-          value: _estado.isEmpty ? null : _estado,
-          hint: const Text('Estado'),
-          items: const [
-            DropdownMenuItem(value: '1', child: Text('Activo')),
-            DropdownMenuItem(value: '0', child: Text('Inactivo')),
-          ],
-          onChanged: (v) {
-            setState(() {
-              _estado = v ?? '';
-            });
-            _cargarUsuarios();
-          },
-        ),
-
-        const SizedBox(width: 12),
-
-        /// ⬆⬇ ORDEN
-        IconButton(
-          icon: Icon(
-            _direccion == 'ASC' ? Icons.arrow_upward : Icons.arrow_downward,
-            color: _direccion == 'ASC' ? Colors.red : Colors.green,
-          ),
-          onPressed: () {
-            setState(() {
-              _direccion = _direccion == 'ASC' ? 'DESC' : 'ASC';
-            });
-            _cargarUsuarios();
-          },
-        ),
-
-        const SizedBox(width: 12),
-
-        /// ➕ NUEVO
-        ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFdd0330),
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          ),
-          icon: const Icon(Icons.add),
-          label: const Text('Nuevo usuario'),
-          onPressed: () async {
-            final creado = await showDialog(
-              context: context,
-              builder: (_) => const CrearUsuarioDialog(),
-            );
-
-            if (creado == true) {
-              _cargarUsuarios();
-            }
-          },
-        ),
-      ],
+        );
+      },
     );
   }
 

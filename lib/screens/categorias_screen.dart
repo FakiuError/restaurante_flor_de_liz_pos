@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:restaurante_flor_de_liz_pos/services/categorias_service.dart';
 import 'package:restaurante_flor_de_liz_pos/screens/dialog/crear_categoria_dialog.dart';
 
@@ -147,101 +148,108 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildTopBar(),
-          const SizedBox(height: 20),
-          _buildTableHeader(),
-          const Divider(height: 1),
-          Expanded(child: _buildCategorias()),
-          const Divider(height: 1),
-          _buildPaginationBar(),
-        ],
+    return LayoutBuilder(
+      builder: (context, constraints) => Padding(
+        padding: AppResponsive.pagePaddingFor(constraints.maxWidth),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildTopBar(),
+            SizedBox(height: AppResponsive.gapFor(constraints.maxWidth)),
+            Expanded(
+              child: ResponsiveDataArea(
+                minWidth: 650,
+                header: _buildTableHeader(),
+                body: _buildCategorias(),
+                footer: _buildPaginationBar(),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   // ───────────────── TOP BAR ─────────────────
   Widget _buildTopBar() {
-    return Row(
-      children: [
-        Expanded(
-          child: TextField(
-            controller: _buscarCtrl,
-            onChanged: (v) {
-              _buscar = v;
-              _paginaActual = 1;
-              _cargarCategorias();
-            },
-            decoration: InputDecoration(
-              hintText: 'Buscar categoria...',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 700;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            SizedBox(
+              width: compact ? constraints.maxWidth : constraints.maxWidth - 390,
+              child: TextField(
+                controller: _buscarCtrl,
+                onChanged: (v) {
+                  _buscar = v;
+                  _paginaActual = 1;
+                  _cargarCategorias();
+                },
+                decoration: InputDecoration(
+                  hintText: 'Buscar categoría...',
+                  prefixIcon: const Icon(Icons.search),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-
-        const SizedBox(width: 12),
-
-        DropdownButton<String>(
-          value: _estado,
-          items: const [
-            DropdownMenuItem(value: '1', child: Text('Activos')),
-            DropdownMenuItem(value: '0', child: Text('Eliminados')),
+            SizedBox(
+              width: 130,
+              child: DropdownButtonFormField<String>(
+                value: _estado,
+                isExpanded: true,
+                decoration: const InputDecoration(isDense: true, border: UnderlineInputBorder()),
+                items: const [
+                  DropdownMenuItem(value: '1', child: Text('Activos')),
+                  DropdownMenuItem(value: '0', child: Text('Eliminados')),
+                ],
+                onChanged: (v) {
+                  setState(() {
+                    _estado = v!;
+                    _paginaActual = 1;
+                  });
+                  _cargarCategorias();
+                },
+              ),
+            ),
+            IconButton(
+              tooltip: 'Cambiar orden',
+              icon: Icon(
+                _direccion == 'ASC' ? Icons.arrow_upward : Icons.arrow_downward,
+                color: _direccion == 'ASC' ? Colors.red : Colors.green,
+              ),
+              onPressed: () {
+                setState(() => _direccion = _direccion == 'ASC' ? 'DESC' : 'ASC');
+                _cargarCategorias();
+              },
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFdd0330),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              ),
+              icon: const Icon(Icons.add),
+              label: const Text('Nueva categoría'),
+              onPressed: () async {
+                final creado = await showDialog(
+                  context: context,
+                  builder: (_) => const CrearCategoriaDialog(),
+                );
+                if (creado == true) _cargarCategorias();
+              },
+            ),
           ],
-          onChanged: (v) {
-            setState(() {
-              _estado = v!;
-              _paginaActual = 1;
-            });
-            _cargarCategorias();
-          },
-        ),
-
-        const SizedBox(width: 12),
-
-        IconButton(
-          icon: Icon(
-            _direccion == 'ASC' ? Icons.arrow_upward : Icons.arrow_downward,
-            color: _direccion == 'ASC' ? Colors.red : Colors.green,
-          ),
-          onPressed: () {
-            setState(() {
-              _direccion = _direccion == 'ASC' ? 'DESC' : 'ASC';
-            });
-            _cargarCategorias();
-          },
-        ),
-
-        /// ➕ NUEVO
-        ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFdd0330),
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          ),
-          icon: const Icon(Icons.add),
-          label: const Text('Nueva categoria'),
-          onPressed: () async {
-            final creado = await showDialog(
-              context: context,
-              builder: (_) => const CrearCategoriaDialog(),
-            );
-
-            if (creado == true) {
-              _cargarCategorias();
-            }
-          },
-        ),
-      ],
+        );
+      },
     );
   }
 
