@@ -139,15 +139,50 @@ class _VentasScreenState extends State<VentasScreen> {
   }
 
   Future<void> _abrirDialogoPan() async {
-    final producto = await _productosService.obtenerProductoPorId(1);
+    final respuesta = await _productosService.obtenerPresentacionesProducto(1);
+    final presentaciones = List<Map<String, dynamic>>.from(
+      respuesta['data'] ?? const [],
+    ).where((p) {
+      final estado = int.tryParse((p['estado'] ?? 0).toString()) ?? 0;
+      final visiblePos = int.tryParse((p['visible_pos'] ?? 0).toString()) ?? 0;
+      final productoEstado = int.tryParse(
+            (p['producto_estado'] ?? 1).toString(),
+          ) ??
+          1;
+      return estado == 1 && visiblePos == 1 && productoEstado == 1;
+    }).toList();
 
-    if (producto == null) return;
+    if (!mounted) return;
+
+    if (respuesta['success'] != true || presentaciones.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'El producto Pan no tiene una presentación activa y visible en el POS.',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    final indiceDefault = presentaciones.indexWhere(
+      (p) => (int.tryParse((p['es_default'] ?? 0).toString()) ?? 0) == 1,
+    );
+    final presentacion = Map<String, dynamic>.from(
+      presentaciones[indiceDefault >= 0 ? indiceDefault : 0],
+    );
+
+    presentacion['tipo_item'] = 'presentacion';
+    presentacion['id_presentacion'] = presentacion['id'];
+    presentacion['id_producto'] = presentacion['id_producto_base'];
+    presentacion['stock'] = presentacion['stock_base'] ?? 0;
 
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (_) => _DialogoPan(
-        producto: producto,
+        producto: presentacion,
         onConfirmar: _agregarPanAlCarrito,
       ),
     );
@@ -163,11 +198,17 @@ class _VentasScreenState extends State<VentasScreen> {
     final descuentoGenerado = totalReal - valorTotal;
 
     setState(() {
+      final idPresentacion =
+          producto['id_presentacion'] ?? producto['id'];
+      final idProducto =
+          producto['id_producto'] ?? producto['id_producto_base'];
+
       carrito.add({
-        'firma': 'legacy_producto:${producto['id']}:pan',
-        'tipo_item': 'legacy_producto',
-        'id_producto': producto['id'],
-        'id': producto['id'],
+        'firma': 'presentacion:$idPresentacion:pan',
+        'tipo_item': 'presentacion',
+        'id': idPresentacion,
+        'id_producto': idProducto,
+        'id_presentacion': idPresentacion,
         'nombre': producto['nombre'],
         'precio': precioUnitario,
         'cantidad': cantidad,
@@ -244,12 +285,12 @@ class _VentasScreenState extends State<VentasScreen> {
         children: [
           Row(
             children: [
-              _actionButton(
-                Icons.bakery_dining,
-                'Pan',
-                outlined: false,
-                onTap: _abrirDialogoPan,
-              ),
+              //_actionButton(
+                //Icons.bakery_dining,
+                //'Pan',
+                //outlined: false,
+                //onTap: _abrirDialogoPan,
+              //),
               const SizedBox(width: 10),
               _actionButton(
                 Icons.percent,
@@ -663,6 +704,7 @@ class _VentasScreenState extends State<VentasScreen> {
   Widget _buildProductos() {
     return ProductosGridWidget(
       onProductoSeleccionado: _agregarProducto,
+      hintBuscar: 'Buscar presentación o platillo...',
     );
   }
 

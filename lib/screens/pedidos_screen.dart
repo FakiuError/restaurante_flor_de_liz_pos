@@ -515,6 +515,7 @@ class _PedidoScreenState extends State<PedidoScreen> {
               !(constraints.maxHeight < 650 && constraints.maxWidth >= 650);
           final products = ProductosGridWidget(
             onProductoSeleccionado: agregarProducto,
+            hintBuscar: 'Buscar presentación o platillo...',
           );
           final summary = Container(
             color: Colors.grey.shade100,

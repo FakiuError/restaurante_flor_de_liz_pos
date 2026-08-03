@@ -17,7 +17,7 @@ class ProductosGridWidget extends StatefulWidget {
     required this.onProductoSeleccionado,
     this.soloPresentaciones = false,
     this.soloPlatillos = false,
-    this.hintBuscar = 'Buscar producto, presentación o platillo...',
+    this.hintBuscar = 'Buscar presentación o platillo...',
   });
 
   @override
@@ -76,7 +76,16 @@ class _ProductosGridWidgetState extends State<ProductosGridWidget>
         final data = jsonDecode(response.body);
 
         if (data['success'] == true) {
-          productos = List<Map<String, dynamic>>.from(data['productos'] ?? []);
+          final items = List<Map<String, dynamic>>.from(data['productos'] ?? []);
+
+          // El catálogo del POS trabaja únicamente con presentaciones y
+          // platillos. Se ignora cualquier registro legado de producto base
+          // que pudiera llegar desde una versión anterior del endpoint.
+          productos = items.where((item) {
+            final tipo = item['tipo_item']?.toString();
+            return tipo == 'presentacion' || tipo == 'platillo';
+          }).toList();
+
           categorias = List<Map<String, dynamic>>.from(data['categorias'] ?? []);
         }
       }

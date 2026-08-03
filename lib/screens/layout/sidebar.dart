@@ -142,14 +142,11 @@ class _SidebarHeader extends StatelessWidget {
           ? Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.asset(
-                    'assets/img/logo.png',
-                    width: 36,
-                    height: 36,
-                    fit: BoxFit.cover,
-                  ),
+                Image.asset(
+                  'assets/img/logo.png',
+                  width: 44,
+                  height: 44,
+                  fit: BoxFit.contain,
                 ),
                 const SizedBox(height: 6),
                 InkWell(
@@ -165,14 +162,11 @@ class _SidebarHeader extends StatelessWidget {
             )
           : Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Image.asset(
-                    'assets/img/icon_logo.png',
-                    width: 44,
-                    height: 44,
-                    fit: BoxFit.cover,
-                  ),
+                Image.asset(
+                  'assets/img/icon_logo.png',
+                  width: 48,
+                  height: 48,
+                  fit: BoxFit.contain,
                 ),
                 const SizedBox(width: 12),
                 const Expanded(
