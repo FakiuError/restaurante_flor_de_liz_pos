@@ -11,6 +11,7 @@ import 'package:restaurante_flor_de_liz_pos/core/usuario_activo.dart';
 import 'package:restaurante_flor_de_liz_pos/core/responsive.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:restaurante_flor_de_liz_pos/utils/currency_utils.dart';
+import 'dialog/crear_vitrina_dialog.dart';
 
 class SalonScreen extends StatefulWidget {
 
@@ -32,6 +33,7 @@ class _SalonScreenState extends State<SalonScreen> {
   bool actualizandoMesas = false;
   bool creandoPedido = false;
   bool creandoDomicilio = false;
+  bool creandoVitrina = false;
   bool cambiandoMesa = false;
   bool cambiandoEstadoPedido = false;
 
@@ -44,7 +46,7 @@ class _SalonScreenState extends State<SalonScreen> {
 
   List<Map<String, dynamic>> get mesasSalon {
     return mesas.where((mesa) {
-      return !_esDomicilio(mesa);
+      return !_esDomicilio(mesa) && !_esVitrina(mesa);
     }).toList();
   }
 
@@ -57,14 +59,25 @@ class _SalonScreenState extends State<SalonScreen> {
     }).toList();
   }
 
-  bool _esDomicilio(Map mesa) {
-    final valor = mesa['es_domicilio'];
+  List<Map<String, dynamic>> get mesasVitrina {
+    return mesas.where((mesa) {
+      final bool esVitrina = _esVitrina(mesa);
+      final int estado = int.parse(mesa['estado'].toString());
 
+      return esVitrina && (estado == 2 || estado == 3);
+    }).toList();
+  }
+
+  bool _valorBooleano(dynamic valor) {
     return valor == true ||
         valor == 1 ||
         valor == '1' ||
         valor.toString().toLowerCase() == 'true';
   }
+
+  bool _esDomicilio(Map mesa) => _valorBooleano(mesa['es_domicilio']);
+
+  bool _esVitrina(Map mesa) => _valorBooleano(mesa['es_vitrina']);
 
   Timer? refresco;
 
@@ -629,6 +642,102 @@ class _SalonScreenState extends State<SalonScreen> {
     }
   }
 
+  Future<void> _crearVitrina() async {
+    if (creandoVitrina) return;
+
+    final nombreVitrina = await mostrarCrearVitrinaDialog(context);
+
+    if (nombreVitrina == null || nombreVitrina.trim().isEmpty) {
+      return;
+    }
+
+    creandoVitrina = true;
+    refresco?.cancel();
+
+    if (mounted) {
+      setState(() {});
+    }
+
+    try {
+      final resMesa = await _mesasService.crearMesaVitrina(
+        nombre: nombreVitrina.trim(),
+      );
+
+      if (!mounted) return;
+
+      if (resMesa == null || resMesa['success'] != true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(resMesa?['error'] ?? '❌ Error al crear la vitrina'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      final mesa = Map<String, dynamic>.from(resMesa['mesa']);
+      final int idMesa = int.parse(mesa['id'].toString());
+
+      final resPedido = await _pedidosService.crearPedido(
+        idMesa: idMesa,
+        idEmpleado: UsuarioActivo().id!,
+      );
+
+      if (!mounted) return;
+
+      if (resPedido == null || resPedido['success'] != true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              resPedido?['error'] ?? '❌ Error al crear el pedido de vitrina',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      final int idPedido = int.parse(resPedido['pedido']['id'].toString());
+
+      if (!mounted) return;
+
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PedidoScreen(
+            idMesa: idMesa,
+            idPedido: idPedido,
+            idEmpleado: widget.idUsuario,
+          ),
+        ),
+      );
+
+      if (!mounted) return;
+
+      await _refrescarMesasYEstados();
+    } catch (e) {
+      debugPrint('❌ Error creando vitrina: $e');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            '❌ Error creando la vitrina. Revisa la conexión con el servidor.',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      creandoVitrina = false;
+
+      if (mounted) {
+        setState(() {});
+        _iniciarRefresco();
+      }
+    }
+  }
+
   void _iniciarRefresco() {
     refresco?.cancel();
 
@@ -1023,7 +1132,7 @@ class _SalonScreenState extends State<SalonScreen> {
     }
 
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Column(
         children: [
           Container(
@@ -1054,7 +1163,7 @@ class _SalonScreenState extends State<SalonScreen> {
                           ),
                           SizedBox(height: 3),
                           Text(
-                            'Gestiona pedidos en mesa y domicilios activos.',
+                            'Gestiona pedidos en salón, domicilios y vitrinas activas.',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(color: Colors.black54, fontSize: 13),
@@ -1092,6 +1201,10 @@ class _SalonScreenState extends State<SalonScreen> {
                   icon: Icon(Icons.delivery_dining),
                   text: "Domicilios",
                 ),
+                Tab(
+                  icon: Icon(Icons.storefront_rounded),
+                  text: "Vitrina",
+                ),
               ],
             ),
           ),
@@ -1105,6 +1218,7 @@ class _SalonScreenState extends State<SalonScreen> {
                 ),
 
                 _vistaDomicilios(),
+                _vistaVitrina(),
               ],
             ),
           ),
@@ -1116,13 +1230,16 @@ class _SalonScreenState extends State<SalonScreen> {
   Widget _gridMesas({
     required List<Map<String, dynamic>> mesasFiltradas,
     required bool esVistaDomicilio,
+    bool esVistaVitrina = false,
   }) {
     if (mesasFiltradas.isEmpty) {
       return Center(
         child: Text(
-          esVistaDomicilio
-              ? "No hay domicilios activos"
-              : "No hay mesas disponibles",
+          esVistaVitrina
+              ? "No hay pedidos de vitrina activos"
+              : esVistaDomicilio
+                  ? "No hay domicilios activos"
+                  : "No hay mesas disponibles",
           style: const TextStyle(
             fontSize: 18,
             color: Colors.grey,
@@ -1155,10 +1272,11 @@ class _SalonScreenState extends State<SalonScreen> {
 
             return MesaCard(
           key: ValueKey(
-            "${mesa['id']}_${mesa['estado']}_${_esDomicilio(mesa)}",
+            "${mesa['id']}_${mesa['estado']}_${_esDomicilio(mesa)}_${_esVitrina(mesa)}",
           ),
           mesa: mesa,
           esDomicilio: _esDomicilio(mesa),
+          esVitrina: _esVitrina(mesa),
           onTap: _abrirMesa,
           onEdit: _editarPedido,
           onFacturar: _abrirFacturacion,
@@ -1229,14 +1347,79 @@ class _SalonScreenState extends State<SalonScreen> {
       ],
     );
   }
+
+  Widget _vistaVitrina() {
+    return Column(
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Pedidos de vitrina',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Identifica pedidos por prendas, colores y rasgos visibles.',
+                    style: TextStyle(color: Colors.black54, fontSize: 12),
+                  ),
+                ],
+              ),
+              ElevatedButton.icon(
+                onPressed: creandoVitrina ? null : _crearVitrina,
+                icon: creandoVitrina
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.person_search_rounded),
+                label: Text(
+                  creandoVitrina ? 'Creando...' : 'Nueva vitrina',
+                ),
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(150, 45),
+                  backgroundColor: const Color(0xFFE90032),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: _gridMesas(
+            mesasFiltradas: mesasVitrina,
+            esVistaDomicilio: false,
+            esVistaVitrina: true,
+          ),
+        ),
+      ],
+    );
+  }
 }
-
-
-
 
 class MesaCard extends StatefulWidget {
   final Map mesa;
   final bool esDomicilio;
+  final bool esVitrina;
   final Function(Map) onTap;
   final Function(Map) onEdit;
   final Function(Map) onFacturar;
@@ -1247,6 +1430,7 @@ class MesaCard extends StatefulWidget {
     super.key,
     required this.mesa,
     required this.esDomicilio,
+    required this.esVitrina,
     required this.onTap,
     required this.onEdit,
     required this.onFacturar,
@@ -1304,6 +1488,12 @@ class _MesaCardState extends State<MesaCard>
 <path d="M497.374,342.861C484.617,328.337,465.109,320,443.87,320h-1.954c-7.185-25.37-25.156-46.157-49.382-56.909V214.34 l4.719,2.364c1.178,0.589,2.492,0.896,3.814,0.896h17.067c4.719,0,8.533-3.823,8.533-8.533v-51.2c0-4.71-3.814-8.533-8.533-8.533 h-17.067c-1.323,0-2.637,0.307-3.814,0.896l-17.067,8.533c-2.893,1.451-4.719,4.403-4.719,7.637h-76.8 c-4.719,0-8.533,3.823-8.533,8.533h-42.667V153.6c0-14.012-7.629-26.172-18.867-32.879c11.503-9.395,18.867-23.68,18.867-39.654 c0-28.237-22.963-51.2-51.2-51.2s-51.2,22.963-51.2,51.2c0,17.835,9.173,33.545,23.04,42.718 c-8.772,7.04-14.507,17.715-14.507,29.815v128c0,7.893,2.406,15.224,6.502,21.333h-23.569V192c0-4.71-3.814-8.533-8.533-8.533 H93.867v42.667c0,4.71-3.814,8.533-8.533,8.533H51.2c-4.719,0-8.533-3.823-8.533-8.533v-42.667H8.533 C3.814,183.467,0,187.29,0,192v119.467C0,316.177,3.814,320,8.533,320h4.745c-2.935,5.043-4.745,10.82-4.745,17.067v10.59 c0,6.92,3.703,13.517,9.899,17.647c7.177,4.779,9.37,14.336,4.992,21.76l-10.598,18.039c-3.763,5.009-5.146,11.349-3.78,17.493 c1.399,6.366,5.538,11.691,11.375,14.601c2.961,1.485,6.289,2.27,9.609,2.27H51.2c4.719,0,8.533-3.823,8.533-8.533 c0-32.939,26.803-59.733,59.733-59.733s59.733,26.795,59.733,59.733c0,4.71,3.814,8.533,8.533,8.533H384 c4.719,0,8.533-3.823,8.533-8.533c0-32.939,26.803-59.733,59.733-59.733c28.544,0,36.096,5.504,45.167,14.566 c2.449,2.449,6.118,3.174,9.301,1.852c3.192-1.323,5.265-4.437,5.265-7.885C512,366.498,506.94,353.749,497.374,342.861z"></path>
 <rect x="59.733" y="183.467" width="17.067" height="34.133"></rect>
 </g>
+</svg>
+''';
+
+  static const String svgVitrinaLista = r'''
+<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <path d="M7 7V6a5 5 0 0 1 10 0v1h3l-1 14H5L4 7h3zm2 0h6V6a3 3 0 0 0-6 0v1zm-1.5 4a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm9 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/>
 </svg>
 ''';
 
@@ -1372,6 +1562,10 @@ class _MesaCardState extends State<MesaCard>
       return Colors.blue;
     }
 
+    if (estado == 3 && widget.esVitrina) {
+      return const Color(0xFF00897B);
+    }
+
     switch (estado) {
       case 3:
         return Colors.red;
@@ -1389,6 +1583,10 @@ class _MesaCardState extends State<MesaCard>
       return "En camino";
     }
 
+    if (estado == 3 && widget.esVitrina) {
+      return "Listo para entregar";
+    }
+
     switch (estado) {
       case 3:
         return "Ocupada";
@@ -1404,6 +1602,10 @@ class _MesaCardState extends State<MesaCard>
 
     if (estado == 3 && widget.esDomicilio) {
       return svgEnCamino;
+    }
+
+    if (estado == 3 && widget.esVitrina) {
+      return svgVitrinaLista;
     }
 
     switch (estado) {
@@ -1433,7 +1635,7 @@ class _MesaCardState extends State<MesaCard>
 
     final Widget tarjeta = GestureDetector(
       onTap: () {
-        if (widget.esDomicilio) {
+        if (widget.esDomicilio || widget.esVitrina) {
           if (estado == 2) {
             widget.onEdit(widget.mesa);
           } else if (estado == 3) {

@@ -144,6 +144,7 @@ class _CrearUsuarioDialogState extends State<CrearUsuarioDialog> {
                     value: 'Administrador', child: Text('Administrador')),
                 DropdownMenuItem(value: 'Cajero', child: Text('Cajero')),
                 DropdownMenuItem(value: 'Mesero', child: Text('Mesero')),
+                DropdownMenuItem(value: 'Noche', child: Text('Noche')),
               ],
               onChanged: (v) => setState(() => _rol = v!),
               decoration: const InputDecoration(

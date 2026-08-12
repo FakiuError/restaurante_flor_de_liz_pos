@@ -205,4 +205,52 @@ class MesasService {
       };
     }
   }
+
+  Future<Map<String, dynamic>?> crearMesaVitrina({
+    required String nombre,
+  }) async {
+    try {
+      final uri = Uri.parse('$_baseUrl/crear_mesa_vitrina.php');
+
+      final response = await http.post(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'nombre': nombre,
+        }),
+      ).timeout(
+        const Duration(seconds: 10),
+      );
+
+      if (response.statusCode != 200) {
+        debugPrint("❌ HTTP ${response.statusCode}: ${response.body}");
+        return {
+          'success': false,
+          'error': 'Error HTTP ${response.statusCode}',
+        };
+      }
+
+      final decoded = jsonDecode(response.body);
+
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+
+      return {
+        'success': false,
+        'error': 'Respuesta inválida del servidor',
+      };
+
+    } catch (e) {
+      debugPrint("❌ Error crearMesaVitrina: $e");
+
+      return {
+        'success': false,
+        'error': e.toString(),
+      };
+    }
+  }
+
 }
