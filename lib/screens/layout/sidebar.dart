@@ -27,7 +27,7 @@ class Sidebar extends StatelessWidget {
   }
 
   List<_MenuItem> get _visibleBottomItems {
-    if (_isAdmin) return _bottomItems;
+    if (_isAdmin || _isCashier) return _bottomItems;
     return _bottomItems.where((item) => item.key != 'entradas').toList();
   }
 
@@ -472,6 +472,7 @@ const List<_MenuItem> _mainItems = [
 const List<_MenuItem> _cashierItems = [
   _MenuItem(key: 'salon', label: 'Salón', svg: _salonSvg),
   _MenuItem(key: 'venta_rapida', label: 'Venta rápida', svg: _ventaRapidaSvg),
+  _MenuItem(key: 'proveedores', label: 'Proveedores', svg: _proveedoresSvg),
   _MenuItem(key: 'cajas', label: 'Cajas', svg: _cajasSvg),
 ];
 

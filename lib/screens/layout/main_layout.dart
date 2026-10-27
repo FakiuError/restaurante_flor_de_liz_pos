@@ -69,6 +69,8 @@ class _MainLayoutState extends State<MainLayout> {
         'salon',
         'venta_rapida',
         'cajas',
+        'proveedores',
+        'entradas',
       };
     }
 
